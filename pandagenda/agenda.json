@@ -292,5 +292,12 @@
       "tipo": "girolungo",
       "ricorrenza": "singola"
     }
+  ],
+  "2026-12-12": [
+    {
+      "nome": "Mercatini Innsbruck",
+      "tipo": "giretto",
+      "ricorrenza": "singola"
+    }
   ]
 }
