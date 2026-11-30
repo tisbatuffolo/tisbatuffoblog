@@ -69,8 +69,8 @@ const dati_salotto = [
         "pandaforma": true
     },
     {
-        "titolo": "Panda Lego",
-        "immagine": "Panda Lego.jpg",
+        "titolo": "Panda Sushi",
+        "immagine": "Panda Sushi.jpg",
         "pandaforma": true
     },
     {
