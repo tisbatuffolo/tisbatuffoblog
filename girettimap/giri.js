@@ -12,7 +12,7 @@ const GIRI = [
   {
     "titolo": "Ciclabile dei Laghi",
     "link": "https://www.outdooractive.com/it/route/bicicletta/trentino/ciclabile-dei-laghi/356178346/",
-    "img": "https://img0.oastatic.com/img2/642359316/420x237r/variant.webp?revbust=1a192dc6e34"
+    "img": "https://img0.oastatic.com/img2/642359316/420x237r/variant.webp"
   },
   {
     "titolo": "Terre Sospese Lisignago",
