@@ -1,5 +1,10 @@
 const GIRI = [
   {
+    "titolo": "Acquaclub Condino",
+    "link": "https://www.outdooractive.com/it/route/sentiero-tematico/madonna-di-campiglio-pinzolo-val-rendena/acquaclub-condino/357302605/",
+    "img": "https://img3.oastatic.com/img2/643430318/420x237r/variant.webp?revbust=1a20ee1a455"
+  },
+  {
     "titolo": "Castel Corno Patone",
     "link": "https://www.outdooractive.com/it/route/escursione/trentino/castel-corno-patone/356948500/",
     "img": "https://img3.oastatic.com/img2/643167974/420x237r/variant.webp?revbust=1a1e8cffe63"
@@ -12,7 +17,7 @@ const GIRI = [
   {
     "titolo": "Ciclabile dei Laghi",
     "link": "https://www.outdooractive.com/it/route/bicicletta/trentino/ciclabile-dei-laghi/356178346/",
-    "img": "https://img0.oastatic.com/img2/642359316/420x237r/variant.webp?revbust=1a192dc6e34"
+    "img": "https://img0.oastatic.com/img2/642359316/420x237r/variant.webp"
   },
   {
     "titolo": "Terre Sospese Lisignago",
@@ -38,10 +43,5 @@ const GIRI = [
     "titolo": "Treviso",
     "link": "https://www.outdooractive.com/it/route/percorso-urbano/treviso/treviso/355153553/",
     "img": "https://img3.oastatic.com/img2/640948054/420x237r/variant.webp"
-  },
-  {
-    "titolo": "Quinto di Treviso",
-    "link": "https://www.outdooractive.com/it/route/percorso-urbano/treviso/quinto-di-treviso/355154706/",
-    "img": "https://img3.oastatic.com/img2/640948114/420x237r/variant.webp"
   }
 ]
