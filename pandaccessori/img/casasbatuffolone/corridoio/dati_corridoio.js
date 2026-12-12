@@ -18,5 +18,10 @@ const dati_corridoio = [
         "titolo": "Pandino Sbattiporta",
         "immagine": "Pandino Sbattiporta.jpg",
         "pandaforma": true
+    },
+    {
+        "titolo": "Portachiavi TiSbatuffolo",
+        "immagine": "Portachiavi TiSbatuffolo.jpg",
+        "pandaforma": false
     }
 ];
