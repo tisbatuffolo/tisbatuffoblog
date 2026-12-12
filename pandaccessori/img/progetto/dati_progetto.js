@@ -14,5 +14,10 @@ const dati_progetto = [
         "titolo": "PandaFapunte",
         "immagine": "PandaFapunte.jpg",
         "pandaforma": true
+    },
+    {
+        "titolo": "PandaPC",
+        "immagine": "PandaPC.jpg",
+        "pandaforma": true
     }
 ];
