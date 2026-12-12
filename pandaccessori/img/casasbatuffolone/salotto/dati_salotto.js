@@ -115,5 +115,10 @@ const dati_salotto = [
         "titolo": "Pandamodem",
         "immagine": "Pandamodem.jpg",
         "pandaforma": true
+    },
+    {
+        "titolo": "Madonna con Pandino",
+        "immagine": "Madonna con Pandino.jpg",
+        "pandaforma": true
     }
 ];
