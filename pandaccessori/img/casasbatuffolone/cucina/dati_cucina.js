@@ -97,5 +97,10 @@ const dati_cucina = [
         "titolo": "Dancing Panda",
         "immagine": "Dancing Panda.jpg",
         "pandaforma": true
+    },
+    {
+        "titolo": "Panda Tovaglietta",
+        "immagine": "Panda Tovaglietta.jpg",
+        "pandaforma": true
     }
 ];
