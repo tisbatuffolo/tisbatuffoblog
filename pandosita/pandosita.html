@@ -651,6 +651,16 @@
 </svg>
 
 <script>
+  /* ── Configurazione Cloudinary (SbatuffoBlog / pandosita) ────────────── */
+  const CLOUD_NAME = 'qq5jzhsp';
+  const CLOUD_IMG_BASE = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload`;
+  const CLOUD_VIDEO_BASE = `https://res.cloudinary.com/${CLOUD_NAME}/video/upload`;
+
+  function cloudAssetUrl(resourceType, fileName, transforms = '') {
+    const base = resourceType === 'video' ? CLOUD_VIDEO_BASE : CLOUD_IMG_BASE;
+    return transforms ? `${base}/${transforms}/${encoded}` : `${base}/${encoded}`;
+  }
+
   /* ── Utility: verifica esistenza immagine/video in parallelo ─────────── */
   function probeImage(src) {
     return new Promise(resolve => {
@@ -662,8 +672,8 @@
   }
 
   function probeMedia(index) {
-    const mp4Src = `img/gif/pandagif (${index}).mp4`;
-    const gifSrc = `img/gif/pandagif (${index}).gif`;
+    const mp4Src = cloudAssetUrl('video', `pandagif_${index}.mp4`);
+    const gifSrc = cloudAssetUrl('image', `pandagif_${index}.gif`);
     return new Promise(resolve => {
       const video = document.createElement('video');
       video.src = mp4Src;
@@ -677,7 +687,7 @@
     });
   }
 
-  /* ── Panda Stickers ──────────────────────────────────────────────────── */
+  /* ── Panda Stickers: sticker (x).webp ─────────────────────────────────── */
   async function loadPhoneStickers() {
     const container = document.getElementById('sticker-phone-gallery');
     const MAX = 1000;
@@ -692,15 +702,18 @@
       for (let i = start; i <= end; i++) indices.push(i);
 
       const results = await Promise.all(
-        indices.map(i => probeImage(`img/sticker/sticker (${i}).webp`).then(ok => ({ i, ok })))
+        indices.map(async i => {
+          const src = cloudAssetUrl('image', `sticker_${i}.webp`);
+          return { i, ok: await probeImage(src), src };
+        })
       );
       results.sort((a, b) => a.i - b.i);
 
-      for (const { i, ok } of results) {
+      for (const { ok, src } of results) {
         if (ok) {
           const div = document.createElement('div');
           div.className = 'sticker-item-phone';
-          div.innerHTML = `<img src="img/sticker/sticker (${i}).webp" onerror="this.parentElement.remove()">`;
+          div.innerHTML = `<img src="${src}" onerror="this.parentElement.remove()">`;
           container.appendChild(div);
           consecutiveFails = 0;
           totalCount++;
@@ -711,7 +724,7 @@
     }
     
     const totElement = document.getElementById('tot-stickers');
-    if(totElement) totElement.innerText = totalCount;
+    if (totElement) totElement.innerText = totalCount;
   }
 
   /* ── Panda Gif: caricamento parallelo a batch ── */
@@ -770,10 +783,10 @@
     syncScrollbar();
 
     const totElement = document.getElementById('tot-gifs');
-    if(totElement) totElement.innerText = totalCount;
+    if (totElement) totElement.innerText = totalCount;
   }
 
-  /* ── SbatuffolArt ─────────────── */
+  /* ── SbatuffolArt: sbatuffolart (x).jpg ──────────────────────────────── */
   async function loadSbatuffolart() {
     const container = document.getElementById('sbatuffolart-gallery');
     const scrollbar = document.getElementById('art-scrollbar');
@@ -799,15 +812,18 @@
       for (let i = start; i <= end; i++) indices.push(i);
 
       const results = await Promise.all(
-        indices.map(i => probeImage(`img/sbatuffolart/sbatuffolart (${i}).jpg`).then(ok => ({ i, ok })))
+        indices.map(async i => {
+          const src = cloudAssetUrl('image', `sbatuffolart_${i}.jpg`);
+          return { i, ok: await probeImage(src), src };
+        })
       );
       results.sort((a, b) => a.i - b.i);
 
-      for (const { i, ok } of results) {
+      for (const { ok, src } of results) {
         if (ok) {
           const div = document.createElement('div');
           div.className = 'art-frame';
-          div.innerHTML = `<img src="img/sbatuffolart/sbatuffolart (${i}).jpg">`;
+          div.innerHTML = `<img src="${src}">`;
           container.appendChild(div);
           consecutiveFails = 0;
           syncScrollbar();
@@ -820,10 +836,10 @@
     syncScrollbar();
 
     const totElement = document.getElementById('tot-sbatuffolart');
-    if(totElement) totElement.innerText = totalCount;
+    if (totElement) totElement.innerText = totalCount;
   }
 
-  /* ── SbatuffolAI (Intelligenza Artificiale) ─────────────────────────── */
+  /* ── SbatuffolAI: sbatuffolai (x).jpg ────────────────────────────────── */
   async function loadSbatuffolai() {
     const container = document.getElementById('sbatuffolai-gallery');
     const prevBtn = document.querySelector('.tablet-prev-btn');
@@ -853,15 +869,18 @@
       for (let i = start; i <= end; i++) indices.push(i);
 
       const results = await Promise.all(
-        indices.map(i => probeImage(`img/sbatuffolAI/sbatuffolai (${i}).jpg`).then(ok => ({ i, ok })))
+        indices.map(async i => {
+          const src = cloudAssetUrl('image', `sbatuffolai_${i}.jpg`);
+          return { i, ok: await probeImage(src), src };
+        })
       );
       results.sort((a, b) => a.i - b.i);
 
-      for (const { i, ok } of results) {
+      for (const { i, ok, src } of results) {
         if (ok) {
           const div = document.createElement('div');
           div.className = 'ai-frame';
-          div.innerHTML = `<div class="ai-image-wrapper"><img src="img/sbatuffolAI/sbatuffolai (${i}).jpg" alt="AI Panda ${i}"></div>`;
+          div.innerHTML = `<div class="ai-image-wrapper"><img src="${src}" alt="AI Panda ${i}"></div>`;
           container.appendChild(div);
           consecutiveFails = 0;
           updateTabletNavButtons();
@@ -873,7 +892,7 @@
     updateTabletNavButtons();
   }
 
-  /* ── Sfigatini ────── */
+  /* ── Sfigatini: sfigatini (x).jpg ──────────────────────────────────── */
   async function buildSfigatini() {
     const engine = document.getElementById('sfigatini-engine');
     const screen = document.getElementById('cinema-interact');
@@ -882,7 +901,7 @@
     const BATCH = 10;
     const FAIL_STOP = 5;
     let consecutiveFails = 0;
-    const validIndices = [];
+    const validUrls = [];
 
     for (let start = 1; start <= MAX && consecutiveFails < FAIL_STOP; start += BATCH) {
       const end = Math.min(start + BATCH - 1, MAX);
@@ -890,24 +909,27 @@
       for (let i = start; i <= end; i++) indices.push(i);
 
       const results = await Promise.all(
-        indices.map(i => probeImage(`img/sfigatini/sfigatini (${i}).jpg`).then(ok => ({ i, ok })))
+        indices.map(async i => {
+          const src = cloudAssetUrl('image', `sfigatini_${i}.jpg`);
+          return { i, ok: await probeImage(src), src };
+        })
       );
       results.sort((a, b) => a.i - b.i);
 
-      for (const { i, ok } of results) {
-        if (ok) { validIndices.push(i); consecutiveFails = 0; }
+      for (const { ok, src } of results) {
+        if (ok) { validUrls.push(src); consecutiveFails = 0; }
         else { consecutiveFails++; }
       }
     }
 
     const totElement = document.getElementById('tot-sfigatini');
-    if(totElement) totElement.innerText = validIndices.length;
+    if (totElement) totElement.innerText = validUrls.length;
 
     function appendFrames() {
-      for (const i of validIndices) {
+      for (const src of validUrls) {
         const frame = document.createElement('div');
         frame.className = 'film-frame';
-        frame.innerHTML = `<img src="img/sfigatini/sfigatini (${i}).jpg">`;
+        frame.innerHTML = `<img src="${src}">`;
         engine.appendChild(frame);
       }
     }
@@ -929,10 +951,10 @@
       engine.style.transform = `translateX(${currentX}px)`;
       requestAnimationFrame(animate);
     }
-    if (validIndices.length > 0) animate();
+    if (validUrls.length > 0) animate();
   }
 
-  /* ── Lulu Sofa ─────── */
+  /* ── Lulu Sofa: lulu (x).jpg ────────────────────────────────────────── */
   (async function initLuluSofa() {
     const img1     = document.getElementById('lulu-c-1');
     const img2     = document.getElementById('lulu-c-2');
@@ -952,12 +974,15 @@
       for (let i = start; i <= end; i++) indices.push(i);
 
       const results = await Promise.all(
-        indices.map(i => probeImage(`img/lulu/lulu (${i}).jpg`).then(ok => ({ i, ok })))
+        indices.map(async i => {
+          const src = cloudAssetUrl('image', `lulu_${i}.jpg`);
+          return { i, ok: await probeImage(src), src };
+        })
       );
       results.sort((a, b) => a.i - b.i);
 
-      for (const { i, ok } of results) {
-        if (ok) { availableImages.push(`img/lulu/lulu (${i}).jpg`); consecutiveFails = 0; }
+      for (const { ok, src } of results) {
+        if (ok) { availableImages.push(src); consecutiveFails = 0; }
         else { consecutiveFails++; }
       }
     }
@@ -1008,7 +1033,7 @@
   /* ── Animazione Matrix Background ────────────────────────────────────── */
   function initMatrix() {
     const canvas = document.getElementById('matrix-canvas');
-    if(!canvas) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     
     let width, height;
@@ -1204,10 +1229,7 @@
   }, { passive: true });
 
   document.addEventListener('click', async (e) => {
-    // Abilita solo per dispositivi mobile/schermi piccoli
     if (window.innerWidth > 850 && !('ontouchstart' in window)) return;
-    
-    // Ignora se l'utente stava scrollando la galleria
     if (isShareSwiping) {
       isShareSwiping = false;
       return;
@@ -1219,14 +1241,12 @@
     if (target.tagName === 'IMG' || target.tagName === 'VIDEO') {
         mediaTarget = target;
     } else {
-        // Cerca l'immagine all'interno del contenitore, utile in caso di pointer-events: none (es. Sfigatini)
         const container = target.closest('.sticker-item-phone, .film-frame-gif, .art-frame, .ai-image-wrapper, .cushion, .film-frame');
         if (container) mediaTarget = container.querySelector('img, video');
     }
 
     if (!mediaTarget) return;
 
-    // Assicura che provenga dalle gallerie designate
     const isShareable = mediaTarget.closest('.sticker-item-phone, .film-frame-gif, .art-frame, .ai-image-wrapper, .cushion, .film-frame');
     if (!isShareable) return;
 
@@ -1239,15 +1259,13 @@
     if (!src) return;
 
     try {
-      // Feedback visivo immediato al tap
       const originalFilter = mediaTarget.style.filter || '';
       mediaTarget.style.filter = originalFilter ? originalFilter + ' brightness(0.6)' : 'brightness(0.6)';
       
       const response = await fetch(src);
       const blob = await response.blob();
       
-      // Mantiene il file originale (.gif, .mp4) per inviare l'animazione reale
-      const filename = src.split('/').pop().split('?')[0] || 'sbatuffolita';
+      const filename = decodeURIComponent(src.split('/').pop().split('?')[0]) || 'sbatuffolita';
       const file = new File([blob], filename, { type: blob.type });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1255,7 +1273,6 @@
           files: [file]
         });
       } else if (navigator.share) {
-        // Fallback sul solo URL se il browser non supporta il formato nativo
         await navigator.share({
           url: src
         });

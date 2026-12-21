@@ -1,4 +1,9 @@
 const GIRI = [
+    {
+    "titolo": "Plose",
+    "link": "https://www.outdooractive.com/it/route/sport-invernali/alto-adige/plose/358261135/",
+    "img": "https://img.oastatic.com/img2/644155480/420x237r/variant.webp?revbust=1a26fdef91a"
+  },
   {
     "titolo": "Acquaclub Condino",
     "link": "https://www.outdooractive.com/it/route/sentiero-tematico/madonna-di-campiglio-pinzolo-val-rendena/acquaclub-condino/357302605/",
@@ -38,10 +43,5 @@ const GIRI = [
     "titolo": "Nervesa della Battaglia",
     "link": "https://www.outdooractive.com/it/route/percorso-urbano/treviso/nervesa-della-battaglia/355153915/",
     "img": "https://img0.oastatic.com/img2/640948091/420x237r/variant.webp"
-  },
-  {
-    "titolo": "Treviso",
-    "link": "https://www.outdooractive.com/it/route/percorso-urbano/treviso/treviso/355153553/",
-    "img": "https://img3.oastatic.com/img2/640948054/420x237r/variant.webp"
   }
 ]

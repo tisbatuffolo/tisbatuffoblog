@@ -1,3 +1,5 @@
+import crypto from "crypto";
+
 export default async function handler(req, res) {
   // Configurazione CORS speculare agli altri endpoint
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -13,28 +15,60 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { sezione, imageB64, mimeType } = req.body;
+    const { sezione, imageB64, mimeType } = req.body || {};
 
-    const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-    const REPO_OWNER = "tisbatuffolo";
-    const REPO_NAME = "tisbatuffoblog";
+    const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || "qq5jzhsp";
+    const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
+    const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
 
-    if (!GITHUB_TOKEN) {
-      throw new Error("Configurazione GitHub (GITHUB_TOKEN) mancante in Vercel.");
+    if (!CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+      throw new Error(
+        "Configurazione Cloudinary (CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET) mancante in Vercel."
+      );
     }
 
     if (!sezione || !imageB64) {
       throw new Error("Dati mancanti: sezione o immagine non forniti dal client.");
     }
 
-    // Mappatura delle directory, prefissi e formati in base alla sezione
+    // Mappatura cartelle Cloudinary, prefissi e formati in base alla sezione
     const configMap = {
-      'sticker': { dir: 'pandosita/img/sticker', prefix: 'sticker', ext: 'webp' },
-      'gif': { dir: 'pandosita/img/gif', prefix: 'pandagif', ext: 'gif' },
-      'sbatuffolart': { dir: 'pandosita/img/sbatuffolart', prefix: 'sbatuffolart', ext: 'jpg' },
-      'sbatuffolai': { dir: 'pandosita/img/sbatuffolAI', prefix: 'sbatuffolai', ext: 'jpg' },
-      'lulu': { dir: 'pandosita/img/lulu', prefix: 'lulu', ext: 'jpg' },
-      'sfigatini': { dir: 'pandosita/img/sfigatini', prefix: 'sfigatini', ext: 'jpg' }
+      sticker: {
+        folder: "SbatuffoBlog/pandosita/img/sticker",
+        prefix: "sticker",
+        ext: "webp",
+        resourceType: "image",
+      },
+      gif: {
+        folder: "SbatuffoBlog/pandosita/img/gif",
+        prefix: "pandagif",
+        ext: "gif",
+        resourceType: "image",
+      },
+      sbatuffolart: {
+        folder: "SbatuffoBlog/pandosita/img/sbatuffolart",
+        prefix: "sbatuffolart",
+        ext: "jpg",
+        resourceType: "image",
+      },
+      sbatuffolai: {
+        folder: "SbatuffoBlog/pandosita/img/sbatuffolAI",
+        prefix: "sbatuffolai",
+        ext: "jpg",
+        resourceType: "image",
+      },
+      lulu: {
+        folder: "SbatuffoBlog/pandosita/img/lulu",
+        prefix: "lulu",
+        ext: "jpg",
+        resourceType: "image",
+      },
+      sfigatini: {
+        folder: "SbatuffoBlog/pandosita/img/sfigatini",
+        prefix: "sfigatini",
+        ext: "jpg",
+        resourceType: "image",
+      },
     };
 
     const configTarget = configMap[sezione];
@@ -42,73 +76,111 @@ export default async function handler(req, res) {
       throw new Error(`Sezione non riconosciuta: ${sezione}`);
     }
 
+    // Supporto MP4 solo per la sezione GIF, mantenendo il comportamento attuale per il resto
+    const isMp4 = sezione === "gif" && mimeType === "video/mp4";
+    const ext = isMp4 ? "mp4" : configTarget.ext;
+    const resourceType = isMp4 ? "video" : configTarget.resourceType;
+
+    // Normalizza base64 se per caso arriva con prefisso data:...;base64,
+    const rawBase64 = String(imageB64).includes(",")
+      ? String(imageB64).split(",").pop()
+      : String(imageB64);
+
     // ==========================================
-    // STEP 1: TROVA L'ULTIMO INDICE NELLA CARTELLA
+    // STEP 1: TROVA L'ULTIMO INDICE SU CLOUDINARY
     // ==========================================
-    const dirRes = await fetch(
-      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${configTarget.dir}`,
+    const authHeader =
+      "Basic " + Buffer.from(`${CLOUDINARY_API_KEY}:${CLOUDINARY_API_SECRET}`).toString("base64");
+
+    const expr = encodeURIComponent(`asset_folder="${configTarget.folder}"`);
+    const searchRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/resources/search?expression=${expr}&max_results=500`,
       {
         headers: {
-          Authorization: `token ${GITHUB_TOKEN}`,
-          Accept: "application/vnd.github+json",
-        }
+          Authorization: authHeader,
+        },
       }
     );
 
     let nextIndex = 1;
 
-    if (dirRes.ok) {
-      const files = await dirRes.json();
+    if (searchRes.ok) {
+      const searchData = await searchRes.json();
+      const regex = new RegExp(`^${configTarget.prefix}_(\\d+)$`, "i");
       let maxIndex = 0;
-      
-      const regex = new RegExp(`^${configTarget.prefix}\\s*\\((\\d+)\\)\\.[a-z0-9]+$`, 'i');
-      
-      for (const file of files) {
-        if (file.type === 'file') {
-          const match = file.name.match(regex);
-          if (match) {
-            const num = parseInt(match[1], 10);
-            if (num > maxIndex) {
-              maxIndex = num;
-            }
+
+      for (const item of searchData.resources || []) {
+        const lastSegment = (item.display_name || item.public_id || "").split("/").pop() || "";
+        const baseName = lastSegment.replace(/\.[a-z0-9]+$/i, "");
+        const match = baseName.match(regex);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxIndex) {
+            maxIndex = num;
           }
         }
       }
       nextIndex = maxIndex + 1;
-    } else if (dirRes.status !== 404) {
-      const errorText = await dirRes.text();
-      throw new Error(`Errore nel recupero della cartella ${configTarget.dir}: ${errorText}`);
+    } else {
+      const errText = await searchRes.text();
+      throw new Error(`Errore nel recupero cartella Cloudinary ${configTarget.folder}: ${errText}`);
     }
 
     // ==========================================
-    // STEP 2: COSTRUISCI IL NOME E CARICA L'IMMAGINE
+    // STEP 2: UPLOAD FIRMATO SU CLOUDINARY
     // ==========================================
-    const cleanFileName = `${configTarget.prefix} (${nextIndex}).${configTarget.ext}`;
-    const imageFullPath = `${configTarget.dir}/${cleanFileName}`;
+    const publicId = `${configTarget.prefix}_${nextIndex}`;
+    const cleanFileName = `${publicId}.${ext}`;
+    const timestamp = Math.floor(Date.now() / 1000);
 
-    const uploadImgRes = await fetch(
-      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${imageFullPath}`,
+    // NOTA: se usi Dynamic Folder Mode / asset_folder, firma esattamente i parametri inviati
+    const paramsToSign = {
+      asset_folder: configTarget.folder,
+      overwrite: "false",
+      public_id: publicId,
+      timestamp: String(timestamp),
+    };
+
+    const signaturePayload =
+      Object.keys(paramsToSign)
+        .sort()
+        .map((k) => `${k}=${paramsToSign[k]}`)
+        .join("&") + CLOUDINARY_API_SECRET;
+
+    const signature = crypto.createHash("sha1").update(signaturePayload).digest("hex");
+
+    const safeMime = mimeType || (ext === "mp4" ? "video/mp4" : `image/${ext}`);
+    const uploadRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`,
       {
-        method: "PUT",
+        method: "POST",
         headers: {
-          Authorization: `token ${GITHUB_TOKEN}`,
           "Content-Type": "application/json",
-          Accept: "application/vnd.github+json",
         },
         body: JSON.stringify({
-          message: `Aggiunta nuova pandosità: ${cleanFileName} in ${sezione}`,
-          content: imageB64 
-        })
+          file: `data:${safeMime};base64,${rawBase64}`,
+          api_key: CLOUDINARY_API_KEY,
+          timestamp,
+          signature,
+          asset_folder: configTarget.folder,
+          public_id: publicId,
+          overwrite: false,
+        }),
       }
     );
 
-    if (!uploadImgRes.ok) {
-        const errorText = await uploadImgRes.text();
-        throw new Error(`Errore caricamento immagine su GitHub: ${errorText}`);
+    const uploadData = await uploadRes.json();
+    if (!uploadRes.ok) {
+      const msg = uploadData?.error?.message || JSON.stringify(uploadData);
+      throw new Error(`Errore caricamento immagine su Cloudinary: ${msg}`);
     }
 
-    return res.status(200).json({ message: "Immagine salvata con successo!", fileName: cleanFileName });
-
+    return res.status(200).json({
+      message: "Immagine salvata con successo!",
+      fileName: cleanFileName,
+      publicId: uploadData.public_id,
+      url: uploadData.secure_url,
+    });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: error.message });
