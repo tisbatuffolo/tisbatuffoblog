@@ -438,7 +438,7 @@
 
 <section class="stickers-section">
   <h2 class="section-title">Panda Stickers</h2>
-  <p class="section-subtitle">Scorri verso il basso per vedere tutti i nostri <span id="tot-stickers">...</span> panda stickers!</p>
+  <p class="section-subtitle">Scorri verso il basso per vedere tutti i nostri panda stickers!</p>
   <div class="phone-wrapper">
     <div class="floating-heart" style="top: 10%; left: -110px;">❤️</div>
     <div class="floating-heart" style="top: 50%; left: -130px; animation-delay: 1s;">💖</div>
@@ -658,6 +658,7 @@
 
   function cloudAssetUrl(resourceType, fileName, transforms = '') {
     const base = resourceType === 'video' ? CLOUD_VIDEO_BASE : CLOUD_IMG_BASE;
+    const encoded = encodeURIComponent(fileName);
     return transforms ? `${base}/${transforms}/${encoded}` : `${base}/${encoded}`;
   }
 
@@ -676,6 +677,8 @@
     const gifSrc = cloudAssetUrl('image', `pandagif_${index}.gif`);
     return new Promise(resolve => {
       const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.muted = true;
       video.src = mp4Src;
       video.onloadeddata = () => resolve({ index, type: 'mp4', src: mp4Src });
       video.onerror = () => {
@@ -687,7 +690,7 @@
     });
   }
 
-  /* ── Panda Stickers: sticker (x).webp ─────────────────────────────────── */
+  /* ── Panda Stickers: sticker_x.webp ─────────────────────────────────── */
   async function loadPhoneStickers() {
     const container = document.getElementById('sticker-phone-gallery');
     const MAX = 1000;
@@ -729,9 +732,9 @@
 
   /* ── Panda Gif: caricamento parallelo a batch ── */
   async function loadGifs() {
-    const container      = document.getElementById('gif-gallery');
+    const container       = document.getElementById('gif-gallery');
     const scrollContainer = document.getElementById('gif-scroll-container');
-    const scrollbar      = document.getElementById('camera-scrollbar');
+    const scrollbar       = document.getElementById('camera-scrollbar');
 
     const MAX_GIFS  = 1000;
     const BATCH     = 8;   
@@ -786,13 +789,13 @@
     if (totElement) totElement.innerText = totalCount;
   }
 
-  /* ── SbatuffolArt: sbatuffolart (x).jpg ──────────────────────────────── */
+  /* ── SbatuffolArt: sbatuffolart_x.jpg ──────────────────────────────── */
   async function loadSbatuffolart() {
     const container = document.getElementById('sbatuffolart-gallery');
     const scrollbar = document.getElementById('art-scrollbar');
 
-    const MAX   = 1000;
-    const BATCH = 10;
+    const MAX       = 1000;
+    const BATCH     = 10;
     const FAIL_STOP = 5;
 
     function syncScrollbar() {
@@ -839,7 +842,7 @@
     if (totElement) totElement.innerText = totalCount;
   }
 
-  /* ── SbatuffolAI: sbatuffolai (x).jpg ────────────────────────────────── */
+  /* ── SbatuffolAI: sbatuffolai_x.jpg ────────────────────────────────── */
   async function loadSbatuffolai() {
     const container = document.getElementById('sbatuffolai-gallery');
     const prevBtn = document.querySelector('.tablet-prev-btn');
@@ -858,8 +861,8 @@
     container.addEventListener('scroll', updateTabletNavButtons);
     window.addEventListener('resize', updateTabletNavButtons);
 
-    const MAX   = 1000;
-    const BATCH = 10;
+    const MAX       = 1000;
+    const BATCH     = 10;
     const FAIL_STOP = 5;
 
     let consecutiveFails = 0;
@@ -892,7 +895,7 @@
     updateTabletNavButtons();
   }
 
-  /* ── Sfigatini: sfigatini (x).jpg ──────────────────────────────────── */
+  /* ── Sfigatini: sfigatini_x.jpg ──────────────────────────────────── */
   async function buildSfigatini() {
     const engine = document.getElementById('sfigatini-engine');
     const screen = document.getElementById('cinema-interact');
@@ -954,15 +957,15 @@
     if (validUrls.length > 0) animate();
   }
 
-  /* ── Lulu Sofa: lulu (x).jpg ────────────────────────────────────────── */
+  /* ── Lulu Sofa: lulu_x.jpg ────────────────────────────────────────── */
   (async function initLuluSofa() {
     const img1     = document.getElementById('lulu-c-1');
     const img2     = document.getElementById('lulu-c-2');
     const seam     = document.getElementById('lulu-sofa-seam');
     const catThumb = document.getElementById('sofa-cat-thumb');
 
-    const MAX_LULU = 1000;
-    const BATCH    = 15;
+    const MAX_LULU  = 1000;
+    const BATCH     = 15;
     const FAIL_STOP = 5;
 
     const availableImages = [];
