@@ -117,22 +117,47 @@ header {
 }
 
 .pandasong-card {
-    background: #fff;
-    border: 3px solid var(--stroke);
-    border-radius: 20px;
-    padding: 16px 12px;
-    box-shadow: 6px 6px 0 var(--primary);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: 8px;
     transition: transform 0.15s ease;
+    position: relative;
+}
+
+.pandasong-card::before,
+.pandasong-card::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--stroke);
+    z-index: 0;
+}
+
+.pandasong-card::before {
+    left: calc(50% - 44px);
+}
+
+.pandasong-card::after {
+    right: calc(50% - 44px);
+}
+
+.pandasong-card.is-playing::before,
+.pandasong-card.is-playing::after {
+    animation: pulseEar 1.2s ease-in-out infinite;
 }
 
 .pandasong-card.is-active {
-    border-color: var(--sbatuffo-blue);
-    box-shadow: 6px 6px 0 var(--sbatuffo-blue);
+    border: 0;
+    box-shadow: none;
 }
 
 .note-btn {
@@ -150,6 +175,8 @@ header {
     box-shadow: 4px 4px 0 var(--stroke);
     transition: transform 0.12s ease, background 0.15s ease;
     -webkit-tap-highlight-color: transparent;
+    position: relative;
+    z-index: 1;
 }
 
 .note-btn:active {
@@ -158,14 +185,19 @@ header {
 }
 
 .note-btn.playing {
-    background: var(--sbatuffo-blue);
-    color: #fff;
+    background: var(--accent);
+    color: #000;
     animation: pulseNote 1.2s ease-in-out infinite;
 }
 
 @keyframes pulseNote {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.07); }
+}
+
+@keyframes pulseEar {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
 }
 
 .pandasong-title {
@@ -175,12 +207,6 @@ header {
     color: var(--text);
     word-break: break-word;
     line-height: 1.2;
-}
-
-.pandasong-status {
-    font-size: 0.78rem;
-    color: #666;
-    min-height: 1.1em;
 }
 
 .pandasong-controls {
@@ -203,6 +229,28 @@ header {
     font-size: 1.15rem;
     margin-bottom: 10px;
     color: var(--sbatuffo-blue);
+}
+
+.pandasong-timeline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.pandasong-progress {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.pandasong-duration {
+    min-width: 82px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.85rem;
+    color: #666;
 }
 
 .pandasong-actions {
@@ -712,7 +760,14 @@ footer {
 .footer-home-link img { width: 60px; height: auto; }
 
 @media (max-width: 700px) { 
-    .pandasongs-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .pandasongs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+    .pandasong-card { gap: 6px; }
+    .pandasong-card::before,
+    .pandasong-card::after { top: -4px; width: 16px; height: 16px; }
+    .pandasong-card::before { left: calc(50% - 34px); }
+    .pandasong-card::after { right: calc(50% - 34px); }
+    .note-btn { width: 56px; height: 56px; font-size: 1.6rem; box-shadow: 3px 3px 0 var(--stroke); }
+    .pandasong-title { font-size: 0.78rem; }
     .playlist-grid { grid-template-columns: 1fr; }
     .card-content { flex-direction: row; align-items: center; gap: 12px; }
     .cover-art { width: 85px; height: 85px; padding: 5px; border-radius: 12px; }
@@ -755,17 +810,22 @@ footer {
   <div class="pandasong-controls" id="pandasong-controls">
     <div class="pandasong-now-playing" id="pandasong-now-playing">Nessuna traccia selezionata</div>
     <audio id="pandasong-audio" preload="metadata" playsinline></audio>
+    <div class="pandasong-timeline">
+      <input type="range" id="pandasong-progress" class="pandasong-progress" min="0" max="100" step="0.1" value="0" aria-label="Avanzamento PandaSong">
+      <span id="pandasong-duration" class="pandasong-duration">0:00 / 0:00</span>
+    </div>
     <div class="pandasong-actions">
       <button type="button" id="btn-song-toggle" class="btn btn-play">Pausa ⏸️</button>
       <button type="button" id="btn-song-stop" class="btn btn-link">Stop ⏹️</button>
+      <button type="button" id="btn-song-edit" class="btn btn-link">Modifica ✏️</button>
       <button type="button" id="btn-song-close" class="btn btn-link">Chiudi ✖</button>
       <button type="button" id="btn-song-delete" class="btn btn-danger">Elimina 🗑️</button>
     </div>
   </div>
 
   <div class="btn-add-container">
-      <button type="button" id="btn-add-pandasong" class="btn btn-play" style="padding: 15px 30px; font-size: 1.1rem;">
-          ➕ Aggiungi PandaSong
+      <button type="button" id="btn-add-pandasong" class="btn btn-play" style="padding: 15px 30px; font-size: 1.1rem; background: #000; color: var(--primary);">
+          <span style="color: var(--primary);">+</span> Aggiungi PandaSong
       </button>
   </div>
 
@@ -888,16 +948,29 @@ const apiConcertURL = "https://tisbatuffoblog.vercel.app/api/update_concertAPI";
 const apiPandaSongURL = "https://tisbatuffoblog.vercel.app/api/update_pandasongAPI";
 
 const fallbackPandaSongs = [
-    { id: "panda-natale", file: "PandaNatale.mp3", title: "PandaNatale", url: "pandasong/PandaNatale.mp3" },
-    { id: "panda-plose", file: "PandaPlose.mp3", title: "PandaPlose", url: "pandasong/PandaPlose.mp3" }
+    {
+        id: "panda-natale",
+        file: "PandaNatale.mp3",
+        title: "PandaNatale",
+        url: "https://res.cloudinary.com/qq5jzhsp/video/upload/v1798037934/PandaNatale.mp3"
+    },
+    {
+        id: "panda-plose",
+        file: "PandaPlose.mp3",
+        title: "PandaPlose",
+        url: "https://res.cloudinary.com/qq5jzhsp/video/upload/SbatuffoBlog/pandamusic/pandasong/PandaPlose.mp3"
+    }
 ];
 
 // --- PANDA SONGS: FETCH, RENDER, AUDIO & MEDIA SESSION ---
 const songAudioEl = document.getElementById("pandasong-audio");
 const songControlsEl = document.getElementById("pandasong-controls");
 const songNowPlayingEl = document.getElementById("pandasong-now-playing");
+const songProgressEl = document.getElementById("pandasong-progress");
+const songDurationEl = document.getElementById("pandasong-duration");
 const btnSongToggle = document.getElementById("btn-song-toggle");
 const btnSongStop = document.getElementById("btn-song-stop");
+const btnSongEdit = document.getElementById("btn-song-edit");
 const btnSongClose = document.getElementById("btn-song-close");
 const btnSongDelete = document.getElementById("btn-song-delete");
 
@@ -910,6 +983,30 @@ function updateMediaSession(song, isPlaying) {
         artwork: [{ src: "img/home.png", sizes: "192x192", type: "image/png" }]
     });
     navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+}
+
+function formatSongTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+    return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function updateSongTimeline() {
+    const duration = songAudioEl.duration;
+    const currentTime = songAudioEl.currentTime;
+    songProgressEl.value = Number.isFinite(duration) && duration > 0
+        ? (currentTime / duration) * 100
+        : 0;
+    songDurationEl.textContent = `${formatSongTime(currentTime)} / ${formatSongTime(duration)}`;
+}
+
+function resetSongTimeline() {
+    songProgressEl.value = 0;
+    songDurationEl.textContent = "0:00 / 0:00";
+}
+
+if ("mediaSession" in navigator) {
     navigator.mediaSession.setActionHandler("play", () => songAudioEl.play().catch(() => {}));
     navigator.mediaSession.setActionHandler("pause", () => songAudioEl.pause());
     navigator.mediaSession.setActionHandler("stop", stopPandaSong);
@@ -933,13 +1030,12 @@ function renderPandaSongs() {
         const isCurrent = index === activeSongIndex;
         const isPlaying = isCurrent && !songAudioEl.paused && !songAudioEl.ended;
         const card = document.createElement("div");
-        card.className = `pandasong-card${isCurrent ? " is-active" : ""}`;
+        card.className = `pandasong-card${isCurrent ? " is-active" : ""}${isPlaying ? " is-playing" : ""}`;
         card.innerHTML = `
             <button type="button" class="note-btn${isPlaying ? " playing" : ""}" onclick="onNoteClick(${index})" aria-label="Riproduci ${song.title}">
-                ${isPlaying ? "⏸" : "♪"}
+                ${isPlaying ? "▶" : isCurrent ? "⏸" : "♪"}
             </button>
             <div class="pandasong-title">${song.title}</div>
-            <div class="pandasong-status">${isPlaying ? "In riproduzione..." : isCurrent ? "In pausa" : "Tocca la nota"}</div>
         `;
         container.appendChild(card);
     });
@@ -947,10 +1043,11 @@ function renderPandaSongs() {
 
 async function fetchPandaSongs() {
     try {
-        const res = await fetch(`pandasong.json?v=${Date.now()}`);
+        const res = await fetch(apiPandaSongURL, { method: "GET", cache: "no-store" });
         if (res.ok) {
-            const parsed = await res.json();
-            pandaSongsData = Array.isArray(parsed) && parsed.length ? parsed : [...fallbackPandaSongs];
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : data?.songs;
+            pandaSongsData = Array.isArray(list) ? list : [];
         } else {
             pandaSongsData = [...fallbackPandaSongs];
         }
@@ -966,7 +1063,10 @@ window.onNoteClick = function(index) {
 
     if (activeSongIndex === index) {
         if (songAudioEl.paused) {
-            songAudioEl.play().catch(() => alert("Impossibile avviare la riproduzione."));
+            songAudioEl.play().catch((err) => {
+                console.error("Errore resume PandaSong:", err, songAudioEl.src);
+                alert("Impossibile avviare la riproduzione.");
+            });
         } else {
             songAudioEl.pause();
         }
@@ -980,17 +1080,21 @@ function playPandaSong(index) {
     if (!song) return;
 
     activeSongIndex = index;
-    const resolvedSrc = song.url || `pandasong/${song.file}`;
-    songAudioEl.src = `${resolvedSrc}?v=${Date.now()}`;
+    const resolvedSrc = song.url || `https://res.cloudinary.com/qq5jzhsp/video/upload/SbatuffoBlog/pandamusic/pandasong/${song.file}`;
+    songAudioEl.src = resolvedSrc;
     songControlsEl.classList.add("visible");
     songNowPlayingEl.textContent = `♪ ${song.title}`;
     btnSongToggle.textContent = "Pausa ⏸️";
+    resetSongTimeline();
 
+    songAudioEl.load();
     songAudioEl.play().then(() => {
         updateMediaSession(song, true);
         renderPandaSongs();
-    }).catch(() => {
-        alert("Tocca di nuovo per avviare l'audio sul dispositivo.");
+    }).catch((err) => {
+        console.error("Errore play PandaSong:", err, songAudioEl.src, songAudioEl.error);
+        const mediaErr = songAudioEl.error;
+        alert(`Errore audio (${mediaErr ? mediaErr.code : err.name}): controlla la Console.`);
     });
 }
 
@@ -998,6 +1102,7 @@ function stopPandaSong() {
     songAudioEl.pause();
     songAudioEl.currentTime = 0;
     btnSongToggle.textContent = "Play ▶️";
+    resetSongTimeline();
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
     renderPandaSongs();
 }
@@ -1009,9 +1114,16 @@ function closePandaSongPlayer() {
     songAudioEl.load();
     activeSongIndex = -1;
     songControlsEl.classList.remove("visible");
+    resetSongTimeline();
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
     renderPandaSongs();
 }
+
+songAudioEl.addEventListener("error", () => {
+    const code = songAudioEl.error?.code;
+    console.error("MediaError su <audio>:", code, songAudioEl.src);
+    songDurationEl.textContent = `Err ${code || "?"}`;
+});
 
 songAudioEl.addEventListener("play", () => {
     btnSongToggle.textContent = "Pausa ⏸️";
@@ -1023,6 +1135,18 @@ songAudioEl.addEventListener("pause", () => {
     btnSongToggle.textContent = "Play ▶️";
     if (activeSongIndex >= 0) updateMediaSession(pandaSongsData[activeSongIndex], false);
     renderPandaSongs();
+});
+
+songAudioEl.addEventListener("loadedmetadata", updateSongTimeline);
+songAudioEl.addEventListener("durationchange", updateSongTimeline);
+songAudioEl.addEventListener("timeupdate", updateSongTimeline);
+
+songProgressEl.addEventListener("input", () => {
+    const duration = songAudioEl.duration;
+    if (Number.isFinite(duration) && duration > 0) {
+        songAudioEl.currentTime = (Number(songProgressEl.value) / 100) * duration;
+        updateSongTimeline();
+    }
 });
 
 songAudioEl.addEventListener("ended", () => {
@@ -1041,6 +1165,44 @@ btnSongToggle.addEventListener("click", () => {
 });
 
 btnSongStop.addEventListener("click", stopPandaSong);
+btnSongEdit.addEventListener("click", async () => {
+    if (activeSongIndex < 0) return;
+    const song = pandaSongsData[activeSongIndex];
+    const newTitle = prompt("Nuovo titolo PandaSong:", song.title);
+    if (newTitle === null) return;
+
+    const cleanTitle = newTitle.trim();
+    if (!cleanTitle) {
+        alert("Il titolo non può essere vuoto.");
+        return;
+    }
+
+    btnSongEdit.disabled = true;
+    btnSongEdit.textContent = "Salvataggio...";
+    try {
+        const res = await fetch(apiPandaSongURL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "rename",
+                id: song.id,
+                fileName: song.file,
+                title: cleanTitle
+            })
+        });
+        if (!res.ok) throw new Error("Errore modifica");
+        const data = await res.json();
+        pandaSongsData = data.songs;
+        songNowPlayingEl.textContent = `♪ ${cleanTitle}`;
+        renderPandaSongs();
+        if (!songAudioEl.paused) updateMediaSession(pandaSongsData[activeSongIndex], true);
+    } catch (err) {
+        alert("Errore durante la modifica della PandaSong.");
+    } finally {
+        btnSongEdit.disabled = false;
+        btnSongEdit.textContent = "Modifica ✏️";
+    }
+});
 btnSongClose.addEventListener("click", closePandaSongPlayer);
 
 btnSongDelete.addEventListener("click", async () => {
@@ -1058,6 +1220,7 @@ btnSongDelete.addEventListener("click", async () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 action: "delete",
+                id: song.id,
                 fileName: song.file,
                 songs: updatedSongs
             })

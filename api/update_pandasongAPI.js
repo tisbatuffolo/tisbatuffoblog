@@ -1,167 +1,248 @@
+import crypto from "crypto";
+import { Redis } from "@upstash/redis";
+
+const REDIS_KEY = "pandamusic:songs";
+const CLOUDINARY_FOLDER = "SbatuffoBlog/pandamusic/pandasong";
+
+const SEED_SONGS = [
+  {
+    id: "panda-plose",
+    file: "PandaPlose.mp3",
+    publicId: `${CLOUDINARY_FOLDER}/PandaPlose`,
+    title: "PandaPlose",
+    url: "https://res.cloudinary.com/qq5jzhsp/video/upload/SbatuffoBlog/pandamusic/pandasong/PandaPlose.mp3",
+    addedAt: "2026-12-23T00:00:00.000Z",
+  },
+  {
+    id: "panda-natale",
+    file: "PandaNatale.mp3",
+    publicId: "PandaNatale",
+    title: "PandaNatale",
+    url: "https://res.cloudinary.com/qq5jzhsp/video/upload/v1798037934/PandaNatale.mp3",
+    addedAt: "2026-12-23T00:00:00.000Z",
+  },
+];
+
+let redis;
+
+function getRedis() {
+  if (!redis) {
+    const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (!url || !token) {
+      throw new Error("Configurazione Redis mancante in Vercel.");
+    }
+    redis = new Redis({ url, token });
+  }
+  return redis;
+}
+
+function signCloudinary(params, apiSecret) {
+  const payload =
+    Object.keys(params)
+      .filter((k) => params[k] !== undefined && params[k] !== null && params[k] !== "")
+      .sort()
+      .map((k) => `${k}=${params[k]}`)
+      .join("&") + apiSecret;
+  return crypto.createHash("sha1").update(payload).digest("hex");
+}
+
+function sanitizeBaseName(name) {
+  return String(name || "")
+    .replace(/^.*[/\\]/, "")
+    .replace(/\.[^/.]+$/, "")
+    .replace(/[^a-zA-Z0-9_-]/g, "_")
+    .replace(/_{2,}/g, "_")
+    .slice(0, 80);
+}
+
+function sanitizeFileName(name) {
+  return String(name || "")
+    .replace(/^.*[/\\]/, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/_{2,}/g, "_")
+    .slice(0, 120);
+}
+
+async function readSongs(client) {
+  const raw = await client.get(REDIS_KEY);
+  if (raw === null || raw === undefined) {
+    await client.set(REDIS_KEY, SEED_SONGS);
+    return SEED_SONGS;
+  }
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
-  if (req.method !== "POST") {
-    return res.status(405).json({ message: "Metodo non consentito" });
-  }
-
-  const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-  const REPO_OWNER = "tisbatuffolo";
-  const REPO_NAME = "tisbatuffoblog";
-  const JSON_PATH = "pandamusic/pandasong.json";
-  const SONGS_DIR = "pandamusic/pandasong";
-
-  if (!GITHUB_TOKEN) {
-    return res.status(500).json({ message: "GITHUB_TOKEN non configurato" });
-  }
-
-  const ghHeaders = {
-    Authorization: `token ${GITHUB_TOKEN}`,
-    Accept: "application/vnd.github+json",
-    "Content-Type": "application/json",
-  };
-
-  async function getGithubFile(path) {
-    const response = await fetch(
-      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}`,
-      { headers: { Authorization: `token ${GITHUB_TOKEN}`, Accept: "application/vnd.github+json" } }
-    );
-    if (response.status === 404) return null;
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Errore lettura GitHub (${path}): ${errText}`);
-    }
-    return response.json();
-  }
-
-  async function putGithubFile(path, base64Content, message, sha = null) {
-    const body = { message, content: base64Content };
-    if (sha) body.sha = sha;
-
-    const response = await fetch(
-      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}`,
-      {
-        method: "PUT",
-        headers: ghHeaders,
-        body: JSON.stringify(body),
-      }
-    );
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Errore scrittura GitHub (${path}): ${errText}`);
-    }
-    return response.json();
-  }
-
-  async function deleteGithubFile(path, sha, message) {
-    const response = await fetch(
-      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}`,
-      {
-        method: "DELETE",
-        headers: ghHeaders,
-        body: JSON.stringify({ message, sha }),
-      }
-    );
-    if (!response.ok && response.status !== 404) {
-      const errText = await response.text();
-      throw new Error(`Errore eliminazione GitHub (${path}): ${errText}`);
-    }
-  }
-
-  function sanitizeFileName(name) {
-    return String(name || "")
-      .replace(/^.*[/\\]/, "")
-      .replace(/[^a-zA-Z0-9._-]/g, "_")
-      .replace(/_{2,}/g, "_")
-      .slice(0, 120);
-  }
-
   try {
-    const { action = "upload", fileName, base64Data, title, songs } = req.body || {};
-    const safeName = sanitizeFileName(fileName);
+    const client = getRedis();
 
-    const existingJson = await getGithubFile(JSON_PATH);
-    let currentSongs = [];
-    if (existingJson?.content) {
-      const decoded = Buffer.from(existingJson.content, "base64").toString("utf8");
-      currentSongs = JSON.parse(decoded);
+    if (req.method === "GET") {
+      const songs = await readSongs(client);
+      return res.status(200).json({ songs });
+    }
+
+    if (req.method !== "POST") {
+      return res.status(405).json({ message: "Metodo non consentito" });
+    }
+
+    const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || "qq5jzhsp";
+    const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
+    const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
+
+    const { action = "upload", id, fileName, base64Data, title, songs } = req.body || {};
+    const safeName = sanitizeFileName(fileName);
+    const currentSongs = await readSongs(client);
+
+    if (action === "rename") {
+      const cleanTitle = String(title || "").trim();
+      if (!cleanTitle) {
+        return res.status(400).json({ message: "Titolo mancante per la modifica" });
+      }
+
+      const idx = currentSongs.findIndex(
+        (s) => (id && s.id === id) || (safeName && s.file === safeName)
+      );
+      if (idx < 0) {
+        return res.status(404).json({ message: "PandaSong non trovata" });
+      }
+
+      const updatedSongs = currentSongs.map((song, i) =>
+        i === idx ? { ...song, title: cleanTitle } : song
+      );
+      await client.set(REDIS_KEY, updatedSongs);
+
+      return res.status(200).json({
+        message: "PandaSong modificata con successo!",
+        song: updatedSongs[idx],
+        songs: updatedSongs,
+      });
     }
 
     if (action === "delete") {
-      if (!safeName) {
-        return res.status(400).json({ message: "Nome file mancante per l'eliminazione" });
-      }
+      const target = currentSongs.find(
+        (s) => (id && s.id === id) || (safeName && s.file === safeName)
+      );
 
-      const audioPath = `${SONGS_DIR}/${safeName}`;
-      const existingAudio = await getGithubFile(audioPath);
-      if (existingAudio?.sha) {
-        await deleteGithubFile(
-          audioPath,
-          existingAudio.sha,
-          `Delete ${safeName} via PandaMusic UI`
+      if (target?.publicId && CLOUDINARY_API_KEY && CLOUDINARY_API_SECRET) {
+        const timestamp = Math.floor(Date.now() / 1000);
+        const signature = signCloudinary(
+          { public_id: target.publicId, timestamp: String(timestamp) },
+          CLOUDINARY_API_SECRET
         );
+
+        const destroyRes = await fetch(
+          `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/destroy`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              public_id: target.publicId,
+              api_key: CLOUDINARY_API_KEY,
+              timestamp,
+              signature,
+            }),
+          }
+        );
+        if (!destroyRes.ok) {
+          const errText = await destroyRes.text();
+          console.warn("Errore destroy Cloudinary:", errText);
+        }
       }
 
       const updatedSongs = Array.isArray(songs)
         ? songs
-        : currentSongs.filter((s) => s.file !== safeName);
+        : currentSongs.filter(
+            (s) => !((id && s.id === id) || (safeName && s.file === safeName))
+          );
 
-      const jsonBase64 = Buffer.from(JSON.stringify(updatedSongs, null, 2)).toString("base64");
-      await putGithubFile(
-        JSON_PATH,
-        jsonBase64,
-        `Remove ${safeName} from pandasong.json`,
-        existingJson?.sha || null
-      );
-
-      return res.status(200).json({ message: "PandaSong eliminata con successo!", songs: updatedSongs });
+      await client.set(REDIS_KEY, updatedSongs);
+      return res.status(200).json({
+        message: "PandaSong eliminata con successo!",
+        songs: updatedSongs,
+      });
     }
 
-    // action === "upload"
     if (!safeName || !base64Data) {
       return res.status(400).json({ message: "File audio o nome mancante" });
     }
+    if (!CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+      return res.status(500).json({
+        message: "Configurazione Cloudinary mancante.",
+      });
+    }
 
-    const cleanBase64 = String(base64Data).includes(",")
-      ? String(base64Data).split(",")[1]
+    const rawBase64 = String(base64Data).includes(",")
+      ? String(base64Data).split(",").pop()
       : String(base64Data);
 
-    const audioPath = `${SONGS_DIR}/${safeName}`;
-    const existingAudio = await getGithubFile(audioPath);
-    await putGithubFile(
-      audioPath,
-      cleanBase64,
-      `Upload ${safeName} via PandaMusic UI`,
-      existingAudio?.sha || null
+    const baseName = sanitizeBaseName(safeName) || "pandasong";
+    const uniqueSuffix = Date.now();
+    const publicId = `${baseName}_${uniqueSuffix}`;
+    const timestamp = Math.floor(Date.now() / 1000);
+
+    const paramsToSign = {
+      asset_folder: CLOUDINARY_FOLDER,
+      overwrite: "true",
+      public_id: publicId,
+      timestamp: String(timestamp),
+    };
+    const signature = signCloudinary(paramsToSign, CLOUDINARY_API_SECRET);
+
+    const uploadRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          file: `data:application/octet-stream;base64,${rawBase64}`,
+          api_key: CLOUDINARY_API_KEY,
+          timestamp,
+          signature,
+          asset_folder: CLOUDINARY_FOLDER,
+          public_id: publicId,
+          overwrite: true,
+        }),
+      }
     );
+
+    const uploadData = await uploadRes.json();
+    if (!uploadRes.ok) {
+      const msg = uploadData?.error?.message || JSON.stringify(uploadData);
+      throw new Error(`Errore caricamento audio su Cloudinary: ${msg}`);
+    }
 
     const cleanTitle =
       (title && String(title).trim()) || safeName.replace(/\.[^/.]+$/, "");
 
     const newEntry = {
-      id: `${cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
+      id: `${baseName.toLowerCase()}-${uniqueSuffix}`,
       file: safeName,
+      publicId: uploadData.public_id,
       title: cleanTitle,
-      url: `pandasong/${safeName}`,
+      url: uploadData.secure_url,
       addedAt: new Date().toISOString(),
     };
 
-    const filtered = currentSongs.filter((s) => s.file !== safeName);
-    const updatedSongs = [...filtered, newEntry];
-
-    const jsonBase64 = Buffer.from(JSON.stringify(updatedSongs, null, 2)).toString("base64");
-    await putGithubFile(
-      JSON_PATH,
-      jsonBase64,
-      `Update pandasong.json with ${safeName}`,
-      existingJson?.sha || null
-    );
+    const updatedSongs = [...currentSongs, newEntry];
+    await client.set(REDIS_KEY, updatedSongs);
 
     return res.status(200).json({
       message: "PandaSong caricata con successo!",
