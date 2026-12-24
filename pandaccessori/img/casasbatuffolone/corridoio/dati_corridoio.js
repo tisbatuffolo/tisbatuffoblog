@@ -25,8 +25,8 @@ const dati_corridoio = [
         "pandaforma": false
     },
     {
-        "titolo": "Pandalbero di Natel",
-        "immagine": "Pandalbero di Natel.jpg",
+        "titolo": "Pandalbero di Natale",
+        "immagine": "Pandalbero di Natale.jpg",
         "pandaforma": true
     }
 ];
