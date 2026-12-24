@@ -577,6 +577,196 @@ header {
     max-height: calc(90vh - 50px);
 }
 
+.score-edit-modal {
+    position: relative;
+    width: 92vw;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: #fffaf0;
+    border: 3px solid #171717;
+    border-radius: 6px;
+    box-shadow: 8px 8px 0 var(--primary);
+}
+
+.score-edit-modal::before {
+    content: "𝄞";
+    position: absolute;
+    top: 66px;
+    left: 24px;
+    z-index: 0;
+    color: rgba(23, 23, 23, 0.86);
+    font-family: serif;
+    font-size: 82px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.score-edit-modal::after {
+    content: "";
+    position: absolute;
+    top: 104px;
+    left: 104px;
+    right: 24px;
+    height: 50px;
+    z-index: 0;
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(23, 23, 23, 0.52) 0 1px,
+        transparent 1px 10px
+    );
+    pointer-events: none;
+}
+
+.score-edit-content {
+    position: relative;
+    z-index: 1;
+    padding: 24px 28px 28px;
+    text-align: center;
+}
+
+.score-edit-heading {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 80px;
+}
+
+.score-notes {
+    position: absolute;
+    top: 98px;
+    left: 104px;
+    z-index: 2;
+    width: 286px;
+    height: 50px;
+    pointer-events: none;
+}
+
+.score-note {
+    position: absolute;
+    color: #171717;
+    font-family: serif;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.score-note.accent {
+    color: var(--accent);
+}
+
+.score-note.t1 { left: 12px; top: 3px; }
+.score-note.t2 { left: 30px; top: 3px; }
+.score-note.t3 { left: 48px; top: 3px; }
+.score-note.t4 { left: 30px; top: 17px; }
+.score-note.t5 { left: 30px; top: 31px; }
+.score-note.v1 { left: 90px; top: 3px; }
+.score-note.v2 { left: 108px; top: 17px; }
+.score-note.v3 { left: 126px; top: 31px; }
+.score-note.v4 { left: 144px; top: 17px; }
+.score-note.v5 { left: 162px; top: 3px; }
+.score-note.b1 { left: 220px; top: 3px; }
+.score-note.b2 { left: 220px; top: 17px; }
+.score-note.b3 { left: 220px; top: 31px; }
+.score-note.b4 { left: 238px; top: 10px; }
+.score-note.b5 { left: 238px; top: 24px; }
+
+.score-edit-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid #171717;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 2px 2px 0 #171717;
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.score-edit-close:hover {
+    background: #c83232;
+}
+
+.score-edit-kicker {
+    margin: 0 0 6px;
+    color: #b83232;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+}
+
+.score-edit-content h3 {
+    margin: 0 0 22px;
+    color: #171717;
+    font-family: 'Grandstander', cursive;
+    font-size: 1.7rem;
+}
+
+.score-edit-label {
+    display: block;
+    margin-bottom: 8px;
+    text-align: left;
+    color: #171717;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.score-edit-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 10px;
+    border: 0;
+    border-bottom: 3px solid #171717;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.7);
+    color: #171717;
+    font-family: 'Grandstander', cursive;
+    font-size: 1.15rem;
+    font-weight: 700;
+    outline: none;
+}
+
+.score-edit-input:focus {
+    border-bottom-color: var(--accent);
+    background: #fff;
+}
+
+.score-edit-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.score-edit-actions .btn {
+    flex: 1;
+    border-color: #171717;
+    border-radius: 3px;
+    box-shadow: 3px 3px 0 #171717;
+}
+
+.score-edit-save {
+    background: var(--primary);
+    color: #171717;
+}
+
+.score-edit-cancel {
+    background: var(--accent);
+    color: #fff;
+}
+
+.score-edit-delete {
+    background: #260506;
+    color: #fff;
+}
+
 .cd-shape .modal-content {
     background: transparent;
     border-color: transparent;
@@ -797,6 +987,12 @@ footer {
     .pandasong-card::after { right: calc(50% - 34px); }
     .note-btn { width: 56px; height: 56px; font-size: 1.6rem; box-shadow: 3px 3px 0 var(--stroke); }
     .pandasong-title { font-size: 0.78rem; }
+    .score-edit-content { padding: 24px 20px 24px; }
+    .score-edit-heading { margin-bottom: 106px; }
+    .score-notes { top: 98px; left: 88px; transform: scale(0.72); transform-origin: top left; }
+    .score-edit-modal::before { top: 70px; left: 18px; font-size: 70px; }
+    .score-edit-modal::after { top: 104px; left: 88px; right: 18px; }
+    .score-edit-content h3 { font-size: 1.45rem; }
     .playlist-grid { grid-template-columns: 1fr; }
     .card-content { flex-direction: row; align-items: center; gap: 12px; }
     .cover-art { width: 85px; height: 85px; padding: 5px; border-radius: 12px; }
@@ -850,7 +1046,6 @@ footer {
       <button type="button" id="btn-song-toggle" class="btn btn-play">Pausa ⏸️</button>
       <button type="button" id="btn-song-close" class="btn btn-link">Chiudi ✖</button>
       <button type="button" id="btn-song-edit" class="btn btn-link">Modifica ✏️</button>
-      <button type="button" id="btn-song-delete" class="btn btn-danger">Elimina 🗑️</button>
     </div>
   </div>
 
@@ -913,6 +1108,55 @@ footer {
                 <button type="button" id="btn-pandasong-cancel" class="btn btn-link" style="background: var(--accent); color: #fff;">Annulla ✖</button>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- MODALE MODIFICA PANDASONG -->
+<div id="modal-pandasong-edit-overlay" class="overlay" aria-hidden="true">
+    <div class="score-edit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-pandasong-edit-title">
+        <form id="pandasong-edit-form" class="score-edit-content">
+            <button type="button" id="btn-pandasong-edit-cancel" class="score-edit-close" aria-label="Chiudi modifica PandaSong" title="Chiudi">✖</button>
+            <div class="score-notes" aria-hidden="true">
+                <span class="score-note t1">♪</span>
+                <span class="score-note accent t2">♪</span>
+                <span class="score-note t3">♪</span>
+                <span class="score-note t4">♪</span>
+                <span class="score-note accent t5">♪</span>
+                <span class="score-note v1">♪</span>
+                <span class="score-note accent v2">♪</span>
+                <span class="score-note v3">♪</span>
+                <span class="score-note accent v4">♪</span>
+                <span class="score-note v5">♪</span>
+                <span class="score-note b1">♪</span>
+                <span class="score-note accent b2">♪</span>
+                <span class="score-note b3">♪</span>
+                <span class="score-note accent b4">♪</span>
+                <span class="score-note b5">♪</span>
+                <span class="score-note accent b6">♪</span>
+                <span class="score-note b7">♪</span>
+                <span class="score-note accent b8">♪</span>
+                <span class="score-note h1">♪</span>
+                <span class="score-note accent h2">♪</span>
+                <span class="score-note h3">♪</span>
+                <span class="score-note accent h4">♪</span>
+                <span class="score-note h5">♪</span>
+                <span class="score-note accent h6">♪</span>
+                <span class="score-note h7">♪</span>
+                <span class="score-note accent h8">♪</span>
+                <span class="score-note h9">♪</span>
+                <span class="score-note accent h10">♪</span>
+            </div>
+            <div class="score-edit-heading">
+                <p class="score-edit-kicker">PARTITURA PANDA</p>
+                <h3 id="modal-pandasong-edit-title">Modifica PandaSong</h3>
+            </div>
+            <label for="pandasong-edit-title-input" class="score-edit-label">Titolo</label>
+            <input id="pandasong-edit-title-input" class="score-edit-input" type="text" maxlength="120" autocomplete="off" required>
+            <div class="score-edit-actions">
+                <button type="submit" id="btn-pandasong-edit-save" class="btn score-edit-save">Salva 💾</button>
+                <button type="button" id="btn-pandasong-edit-delete" class="btn score-edit-delete">Elimina 🗑️</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -995,6 +1239,51 @@ const fallbackPandaSongs = [
     }
 ];
 
+const fallbackPlaylistsData = [
+    {
+        nome: "Max & 883",
+        descrizione: "Gli indimenticabili anni '90!",
+        linkSpotify: "https://open.spotify.com/playlist/3dgqd306fvGaDcXHpXqHT2",
+        uriSpotify: "spotify:playlist:3dgqd306fvGaDcXHpXqHT2",
+        stile: { classe: "cover-883", color: "#0000ff" }
+    },
+    {
+        nome: "Cartoni",
+        descrizione: "Le mitiche sigle dell'infanzia!",
+        linkSpotify: "https://open.spotify.com/playlist/3TKGHXuOMWHMWWKusfxsFA",
+        uriSpotify: "spotify:playlist:3TKGHXuOMWHMWWKusfxsFA",
+        stile: { classe: "cover-cartoni", color: "#ff4757" }
+    },
+    {
+        nome: "Gem Boy",
+        descrizione: "Una grande Orgia Cartoons!!",
+        linkSpotify: "https://open.spotify.com/playlist/2CPUQPeOuoIH6X5p8bWlsy",
+        uriSpotify: "spotify:playlist:2CPUQPeOuoIH6X5p8bWlsy",
+        stile: { classe: "cover-gemboy", color: "#b8af00" }
+    },
+    {
+        nome: "Vasco",
+        descrizione: "Una vita spericolata!",
+        linkSpotify: "https://open.spotify.com/playlist/2umIRuVheQRZrnOYlhy79M",
+        uriSpotify: "spotify:playlist:2umIRuVheQRZrnOYlhy79M",
+        stile: { classe: "cover-vasco", color: "#004f2a" }
+    },
+    {
+        nome: "PlayMare 2024",
+        descrizione: "Estate 2024!",
+        linkSpotify: "https://music.amazon.it/user-playlists/5ccfd3e9b465490fa800e81678124016itit?ref=dm_sh_p1XwC0mL2Jg9krkaKXBxSCd4O",
+        uriSpotify: "https://music.amazon.it/user-playlists/5ccfd3e9b465490fa800e81678124016itit?ref=dm_sh_p1XwC0mL2Jg9krkaKXBxSCd4O",
+        stile: { classe: "cover-random1", color: "#043669" }
+    },
+    {
+        nome: "ScroccaCibo",
+        descrizione: "Canzoni da sagra",
+        linkSpotify: "https://open.spotify.com/playlist/1V0oJNF5cQl6VFSbEmfaH6?si=0VXhaXw-T9GcXwp_ydeOqw&utm_source=copy-link&pi=9yHP3pI4RJCYO&sci=spotify%3Acard-config%3A76kwTMJjduaTVSblQmel6S",
+        uriSpotify: "spotify:playlist:1V0oJNF5cQl6VFSbEmfaH6",
+        stile: { classe: "cover-random3", color: "#16d2d9" }
+    }
+];
+
 const fallbackConcertsData = [
     {
         id: "concerto_1",
@@ -1042,23 +1331,6 @@ const fallbackConcertsData = [
     }
 ];
 
-async function fetchConcerts() {
-    try {
-        const res = await fetch(apiConcertURL, { method: "GET", cache: "no-store" });
-        if (res.ok) {
-            const data = await res.json();
-            const list = Array.isArray(data) ? data : data?.concerts;
-            concertsData = Array.isArray(list) ? list : [];
-        } else {
-            concertsData = [...fallbackConcertsData];
-        }
-    } catch (err) {
-        console.warn("Fallback concerti in locale:", err);
-        concertsData = [...fallbackConcertsData];
-    }
-    renderConcerts();
-}
-
 // --- PANDA SONGS: FETCH, RENDER, AUDIO & MEDIA SESSION ---
 const songAudioEl = document.getElementById("pandasong-audio");
 const songControlsEl = document.getElementById("pandasong-controls");
@@ -1069,7 +1341,12 @@ const btnSongToggle = document.getElementById("btn-song-toggle");
 const btnSongAutoplay = document.getElementById("btn-song-autoplay");
 const btnSongEdit = document.getElementById("btn-song-edit");
 const btnSongClose = document.getElementById("btn-song-close");
-const btnSongDelete = document.getElementById("btn-song-delete");
+const modalPandaSongEditOverlay = document.getElementById("modal-pandasong-edit-overlay");
+const pandaSongEditForm = document.getElementById("pandasong-edit-form");
+const pandaSongEditTitleInput = document.getElementById("pandasong-edit-title-input");
+const btnPandaSongEditSave = document.getElementById("btn-pandasong-edit-save");
+const btnPandaSongEditCancel = document.getElementById("btn-pandasong-edit-cancel");
+const btnPandaSongEditDelete = document.getElementById("btn-pandasong-edit-delete");
 
 function updateMediaSession(song, isPlaying) {
     if (!("mediaSession" in navigator) || !song) return;
@@ -1276,20 +1553,52 @@ btnSongAutoplay.addEventListener("click", () => {
     autoContinueSongs = !autoContinueSongs;
     updateAutoContinueButton();
 });
-btnSongEdit.addEventListener("click", async () => {
+function openPandaSongEditModal() {
     if (activeSongIndex < 0) return;
     const song = pandaSongsData[activeSongIndex];
-    const newTitle = prompt("Nuovo titolo PandaSong:", song.title);
-    if (newTitle === null) return;
+    pandaSongEditTitleInput.value = song.title;
+    modalPandaSongEditOverlay.style.display = "flex";
+    modalPandaSongEditOverlay.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => {
+        pandaSongEditTitleInput.focus();
+        pandaSongEditTitleInput.select();
+    });
+}
 
-    const cleanTitle = newTitle.trim();
+function closePandaSongEditModal() {
+    modalPandaSongEditOverlay.style.display = "none";
+    modalPandaSongEditOverlay.setAttribute("aria-hidden", "true");
+}
+
+btnSongEdit.addEventListener("click", openPandaSongEditModal);
+btnPandaSongEditCancel.addEventListener("click", closePandaSongEditModal);
+modalPandaSongEditOverlay.addEventListener("click", (event) => {
+    if (event.target === modalPandaSongEditOverlay) closePandaSongEditModal();
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && modalPandaSongEditOverlay.style.display === "flex") {
+        closePandaSongEditModal();
+    }
+});
+
+pandaSongEditForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (activeSongIndex < 0) return;
+
+    const cleanTitle = pandaSongEditTitleInput.value.trim();
     if (!cleanTitle) {
         alert("Il titolo non può essere vuoto.");
+        pandaSongEditTitleInput.focus();
         return;
     }
 
+    const song = pandaSongsData[activeSongIndex];
     btnSongEdit.disabled = true;
     btnSongEdit.textContent = "Salvataggio...";
+    btnPandaSongEditSave.disabled = true;
+    btnPandaSongEditSave.textContent = "Salvataggio...";
+    btnPandaSongEditCancel.disabled = true;
+    btnPandaSongEditDelete.disabled = true;
     try {
         const res = await fetch(apiPandaSongURL, {
             method: "POST",
@@ -1307,23 +1616,32 @@ btnSongEdit.addEventListener("click", async () => {
         songNowPlayingEl.textContent = `♪ ${cleanTitle}`;
         renderPandaSongs();
         if (!songAudioEl.paused) updateMediaSession(pandaSongsData[activeSongIndex], true);
+        closePandaSongEditModal();
     } catch (err) {
+        console.error("Errore durante la modifica della PandaSong:", err);
         alert("Errore durante la modifica della PandaSong.");
     } finally {
         btnSongEdit.disabled = false;
         btnSongEdit.textContent = "Modifica ✏️";
+        btnPandaSongEditSave.disabled = false;
+        btnPandaSongEditSave.textContent = "Salva 💾";
+        btnPandaSongEditCancel.disabled = false;
+        btnPandaSongEditDelete.disabled = false;
     }
 });
 btnSongClose.addEventListener("click", closePandaSongPlayer);
 updateAutoContinueButton();
 
-btnSongDelete.addEventListener("click", async () => {
+btnPandaSongEditDelete.addEventListener("click", async () => {
     if (activeSongIndex < 0) return;
     const song = pandaSongsData[activeSongIndex];
     if (!confirm(`Vuoi eliminare definitivamente "${song.title}"?`)) return;
 
-    btnSongDelete.disabled = true;
-    btnSongDelete.textContent = "Eliminazione...";
+    btnSongEdit.disabled = true;
+    btnPandaSongEditSave.disabled = true;
+    btnPandaSongEditCancel.disabled = true;
+    btnPandaSongEditDelete.disabled = true;
+    btnPandaSongEditDelete.textContent = "Eliminazione...";
 
     const updatedSongs = pandaSongsData.filter((_, i) => i !== activeSongIndex);
     try {
@@ -1339,12 +1657,16 @@ btnSongDelete.addEventListener("click", async () => {
         });
         if (!res.ok) throw new Error("Errore eliminazione");
         pandaSongsData = updatedSongs;
+        closePandaSongEditModal();
         closePandaSongPlayer();
     } catch (err) {
         alert("Errore durante l'eliminazione della PandaSong.");
     } finally {
-        btnSongDelete.disabled = false;
-        btnSongDelete.textContent = "Elimina 🗑️";
+        btnSongEdit.disabled = false;
+        btnPandaSongEditSave.disabled = false;
+        btnPandaSongEditCancel.disabled = false;
+        btnPandaSongEditDelete.disabled = false;
+        btnPandaSongEditDelete.textContent = "Elimina 🗑️";
     }
 });
 
@@ -1454,11 +1776,14 @@ async function fetchConcerts() {
             const data = await res.json();
             const list = Array.isArray(data) ? data : data?.concerts;
             concertsData = Array.isArray(list) ? list : [];
-            renderConcerts();
+        } else {
+            concertsData = [...fallbackConcertsData];
         }
     } catch (err) {
-        console.error("Errore recupero concerti:", err);
+        console.warn("Fallback concerti in locale:", err);
+        concertsData = [...fallbackConcertsData];
     }
+    renderConcerts();
 }
 
 function renderConcerts() {
@@ -1622,7 +1947,7 @@ document.getElementById("btn-concert-delete").onclick = async () => {
     }
 };
 
-// --- LOGICA PLAYLIST ---
+// --- LOGICA PLAYLIST (REDIS) ---
 function setReelsState(card, isPlaying) {
     card.querySelectorAll('.reel').forEach(reel => reel.classList.toggle('spinning', isPlaying));
 }
@@ -1692,9 +2017,19 @@ function getAmazonEmbedUrl(link) {
 
 async function fetchPlaylists() {
     try {
-        const res = await fetch(`playlist.json?v=${Date.now()}`);
-        if (res.ok) { playlistsData = await res.json(); renderPlaylists(); }
-    } catch (err) { console.error("Errore fetch playlist:", err); }
+        const res = await fetch(apiMusicURL, { method: "GET", cache: "no-store" });
+        if (res.ok) {
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : data?.playlists;
+            playlistsData = Array.isArray(list) ? list : [];
+        } else {
+            playlistsData = [...fallbackPlaylistsData];
+        }
+    } catch (err) {
+        console.warn("Fallback playlist in locale:", err);
+        playlistsData = [...fallbackPlaylistsData];
+    }
+    renderPlaylists();
 }
 
 function renderPlaylists() {
@@ -1786,14 +2121,24 @@ document.getElementById("btn-cd-ok").onclick = async () => {
         Object.assign(arrayAggiornato[editingIndex], { nome, descrizione: desc, linkSpotify: link, uriSpotify: generateSpotifyUri(link), stile: { ...arrayAggiornato[editingIndex].stile, color } });
     }
     const res = await fetch(apiMusicURL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arrayAggiornato) });
-    if (res.ok) { playlistsData = arrayAggiornato; renderPlaylists(); modalCdOverlay.style.display = "none"; }
+    if (res.ok) {
+        const data = await res.json();
+        playlistsData = Array.isArray(data.playlists) ? data.playlists : arrayAggiornato;
+        renderPlaylists();
+        modalCdOverlay.style.display = "none";
+    }
 };
 document.getElementById("btn-cd-delete").onclick = async () => {
     if (!confirm("Sei sicuro di voler eliminare questa cassetta?")) return;
     const arrayAggiornato = [...playlistsData];
     arrayAggiornato.splice(editingIndex, 1);
     const res = await fetch(apiMusicURL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arrayAggiornato) });
-    if (res.ok) { playlistsData = arrayAggiornato; renderPlaylists(); modalCdOverlay.style.display = "none"; }
+    if (res.ok) {
+        const data = await res.json();
+        playlistsData = Array.isArray(data.playlists) ? data.playlists : arrayAggiornato;
+        renderPlaylists();
+        modalCdOverlay.style.display = "none";
+    }
 };
 
 // --- INIT ---
