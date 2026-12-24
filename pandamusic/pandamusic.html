@@ -740,21 +740,44 @@ header {
 
 .score-edit-actions {
     display: flex;
-    justify-content: center;
-    gap: 12px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
     margin-top: 24px;
+    flex-wrap: wrap;
 }
 
 .score-edit-actions .btn {
-    flex: 1;
     border-color: #171717;
     border-radius: 3px;
     box-shadow: 3px 3px 0 #171717;
 }
 
+.score-edit-actions .btn:not(.score-edit-share) {
+    flex: 1 1 0;
+}
+
 .score-edit-save {
     background: var(--primary);
     color: #171717;
+}
+
+.score-edit-share {
+    flex: 0 0 auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 8px;
+    margin-left: auto;
+    background: #fff;
+    color: #171717;
+    font-size: 0.78rem;
+    line-height: 1;
+}
+
+.score-edit-share svg {
+    width: 17px;
+    height: 17px;
+    vertical-align: middle;
 }
 
 .score-edit-cancel {
@@ -1155,6 +1178,15 @@ footer {
             <div class="score-edit-actions">
                 <button type="submit" id="btn-pandasong-edit-save" class="btn score-edit-save">Salva 💾</button>
                 <button type="button" id="btn-pandasong-edit-delete" class="btn score-edit-delete">Elimina 🗑️</button>
+                <button type="button" id="btn-pandasong-edit-share" class="btn score-edit-share" aria-label="Condividi file PandaSong" title="Condividi file">
+                    share
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="18" cy="5" r="3" fill="currentColor"/>
+                        <circle cx="6" cy="12" r="3" fill="currentColor"/>
+                        <circle cx="18" cy="19" r="3" fill="currentColor"/>
+                        <path d="M8.7 10.7 15.3 6.3M8.7 13.3l6.6 4.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                </button>
             </div>
         </form>
     </div>
@@ -1272,7 +1304,7 @@ const fallbackPlaylistsData = [
         nome: "PlayMare 2024",
         descrizione: "Estate 2024!",
         linkSpotify: "https://music.amazon.it/user-playlists/5ccfd3e9b465490fa800e81678124016itit?ref=dm_sh_p1XwC0mL2Jg9krkaKXBxSCd4O",
-        uriSpotify: "https://music.amazon.it/user-playlists/5ccfd3e9b465490fa800e81678124016itit?ref=dm_sh_p1XwC0mL2Jg9krkaKXBxSCd4O",
+        uriSpotify: "spotify:playlist:5ccfd3e9b465490fa800e81678124016itit",
         stile: { classe: "cover-random1", color: "#043669" }
     },
     {
@@ -1345,8 +1377,46 @@ const modalPandaSongEditOverlay = document.getElementById("modal-pandasong-edit-
 const pandaSongEditForm = document.getElementById("pandasong-edit-form");
 const pandaSongEditTitleInput = document.getElementById("pandasong-edit-title-input");
 const btnPandaSongEditSave = document.getElementById("btn-pandasong-edit-save");
+const btnPandaSongEditShare = document.getElementById("btn-pandasong-edit-share");
 const btnPandaSongEditCancel = document.getElementById("btn-pandasong-edit-cancel");
 const btnPandaSongEditDelete = document.getElementById("btn-pandasong-edit-delete");
+
+function getPandaSongUrl(song) {
+    return song?.url || `https://res.cloudinary.com/qq5jzhsp/video/upload/SbatuffoBlog/pandamusic/pandasong/${song?.file || ""}`;
+}
+
+function getAudioMimeType(fileName, blobType) {
+    if (blobType && blobType.startsWith("audio/")) return blobType;
+    const ext = (fileName || "").split(".").pop()?.toLowerCase();
+    const map = {
+        mp3: "audio/mpeg",
+        wav: "audio/wav",
+        ogg: "audio/ogg",
+        m4a: "audio/mp4",
+        aac: "audio/aac",
+        flac: "audio/flac",
+        webm: "audio/webm"
+    };
+    return map[ext] || "audio/mpeg";
+}
+
+function buildShareFileName(song, mimeType) {
+    const baseTitle = (pandaSongEditTitleInput.value || song?.title || "PandaSong")
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, "_") || "PandaSong";
+    const fileExt = (song?.file || "").split(".").pop()?.toLowerCase();
+    const mimeExtMap = {
+        "audio/mpeg": "mp3",
+        "audio/wav": "wav",
+        "audio/ogg": "ogg",
+        "audio/mp4": "m4a",
+        "audio/aac": "aac",
+        "audio/flac": "flac",
+        "audio/webm": "webm"
+    };
+    const ext = fileExt || mimeExtMap[mimeType] || "mp3";
+    return baseTitle.toLowerCase().endsWith(`.${ext}`) ? baseTitle : `${baseTitle}.${ext}`;
+}
 
 function updateMediaSession(song, isPlaying) {
     if (!("mediaSession" in navigator) || !song) return;
@@ -1465,8 +1535,7 @@ function playPandaSong(index) {
     if (!song) return;
 
     activeSongIndex = index;
-    const resolvedSrc = song.url || `https://res.cloudinary.com/qq5jzhsp/video/upload/SbatuffoBlog/pandamusic/pandasong/${song.file}`;
-    songAudioEl.src = resolvedSrc;
+    songAudioEl.src = getPandaSongUrl(song);
     songControlsEl.classList.add("visible");
     songNowPlayingEl.textContent = `♪ ${song.title}`;
     btnSongToggle.textContent = "Pausa ⏸️";
@@ -1553,6 +1622,7 @@ btnSongAutoplay.addEventListener("click", () => {
     autoContinueSongs = !autoContinueSongs;
     updateAutoContinueButton();
 });
+
 function openPandaSongEditModal() {
     if (activeSongIndex < 0) return;
     const song = pandaSongsData[activeSongIndex];
@@ -1581,6 +1651,51 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
+btnPandaSongEditShare.addEventListener("click", async () => {
+    if (activeSongIndex < 0) return;
+    const song = pandaSongsData[activeSongIndex];
+    const audioUrl = getPandaSongUrl(song);
+
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+        alert("La condivisione dei file non è supportata su questo dispositivo o browser.");
+        return;
+    }
+
+    btnSongEdit.disabled = true;
+    btnPandaSongEditSave.disabled = true;
+    btnPandaSongEditShare.disabled = true;
+    btnPandaSongEditCancel.disabled = true;
+    btnPandaSongEditDelete.disabled = true;
+    btnPandaSongEditShare.textContent = "⏳";
+
+    try {
+        const res = await fetch(audioUrl, { mode: "cors" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const mimeType = getAudioMimeType(song.file, blob.type);
+        const fileName = buildShareFileName(song, mimeType);
+        const file = new File([blob], fileName, { type: mimeType });
+
+        if (!navigator.canShare({ files: [file] })) {
+            alert("Questo dispositivo non consente di condividere file audio direttamente.");
+            return;
+        }
+
+        await navigator.share({ files: [file] });
+    } catch (err) {
+        if (err?.name === "AbortError") return;
+        console.error("Errore condivisione file PandaSong:", err);
+        alert("Impossibile preparare il file audio per la condivisione.");
+    } finally {
+        btnSongEdit.disabled = false;
+        btnPandaSongEditSave.disabled = false;
+        btnPandaSongEditShare.disabled = false;
+        btnPandaSongEditCancel.disabled = false;
+        btnPandaSongEditDelete.disabled = false;
+        btnPandaSongEditShare.innerHTML = 'share <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.7 10.7 15.3 6.3M8.7 13.3l6.6 4.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    }
+});
+
 pandaSongEditForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (activeSongIndex < 0) return;
@@ -1597,6 +1712,7 @@ pandaSongEditForm.addEventListener("submit", async (event) => {
     btnSongEdit.textContent = "Salvataggio...";
     btnPandaSongEditSave.disabled = true;
     btnPandaSongEditSave.textContent = "Salvataggio...";
+    btnPandaSongEditShare.disabled = true;
     btnPandaSongEditCancel.disabled = true;
     btnPandaSongEditDelete.disabled = true;
     try {
@@ -1625,6 +1741,7 @@ pandaSongEditForm.addEventListener("submit", async (event) => {
         btnSongEdit.textContent = "Modifica ✏️";
         btnPandaSongEditSave.disabled = false;
         btnPandaSongEditSave.textContent = "Salva 💾";
+        btnPandaSongEditShare.disabled = false;
         btnPandaSongEditCancel.disabled = false;
         btnPandaSongEditDelete.disabled = false;
     }
@@ -1639,6 +1756,7 @@ btnPandaSongEditDelete.addEventListener("click", async () => {
 
     btnSongEdit.disabled = true;
     btnPandaSongEditSave.disabled = true;
+    btnPandaSongEditShare.disabled = true;
     btnPandaSongEditCancel.disabled = true;
     btnPandaSongEditDelete.disabled = true;
     btnPandaSongEditDelete.textContent = "Eliminazione...";
@@ -1664,6 +1782,7 @@ btnPandaSongEditDelete.addEventListener("click", async () => {
     } finally {
         btnSongEdit.disabled = false;
         btnPandaSongEditSave.disabled = false;
+        btnPandaSongEditShare.disabled = false;
         btnPandaSongEditCancel.disabled = false;
         btnPandaSongEditDelete.disabled = false;
         btnPandaSongEditDelete.textContent = "Elimina 🗑️";
