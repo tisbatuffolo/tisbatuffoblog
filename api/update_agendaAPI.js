@@ -1,69 +1,108 @@
+import { Redis } from "@upstash/redis";
+
+const REDIS_KEY = "pandagenda:events";
+const SEED_EVENTS = {};
+
+let redis;
+
+function getRedis() {
+  if (!redis) {
+    const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (!url || !token) {
+      throw new Error("Configurazione Redis mancante in Vercel.");
+    }
+    redis = new Redis({ url, token });
+  }
+  return redis;
+}
+
+function normalizeEventsObject(raw) {
+  if (!raw) return {};
+  let parsed = raw;
+
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return {};
+  }
+
+  const normalized = {};
+  for (const [dateKey, value] of Object.entries(parsed)) {
+    if (Array.isArray(value)) {
+      normalized[dateKey] = value;
+    } else if (value && typeof value === "object") {
+      normalized[dateKey] = [value];
+    }
+  }
+  return normalized;
+}
+
+async function readEvents(client) {
+  const raw = await client.get(REDIS_KEY);
+  if (raw === null || raw === undefined) {
+    await client.set(REDIS_KEY, SEED_EVENTS);
+    return { ...SEED_EVENTS };
+  }
+  return normalizeEventsObject(raw);
+}
+
 export default async function handler(req, res) {
-  // Configurazione CORS
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
-  if (req.method !== "POST") {
-    return res.status(405).json({ message: "Metodo non consentito" });
-  }
-
   try {
-    const events = req.body; // Riceve l'oggetto events completo
-    const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-    const REPO_OWNER = "tisbatuffolo"; 
-    const REPO_NAME = "tisbatuffoblog";
-    const FILE_PATH = "pandagenda/agenda.json";
+    const client = getRedis();
 
-    // 1. Recupero dello SHA del file esistente (indispensabile per sovrascrivere)
-    const getFile = await fetch(
-      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`,
-      {
-        headers: {
-          Authorization: `token ${GITHUB_TOKEN}`,
-          Accept: "application/vnd.github+json",
-        },
-      }
-    );
-
-    if (!getFile.ok) {
-      throw new Error("Impossibile recuperare lo SHA del file agenda.json");
+    if (req.method === "GET") {
+      const events = await readEvents(client);
+      return res.status(200).json({ events });
     }
 
-    const fileData = await getFile.json();
-    const sha = fileData.sha;
-
-    // 2. Aggiornamento del file tramite PUT
-    const updateFile = await fetch(
-      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `token ${GITHUB_TOKEN}`,
-          "Content-Type": "application/json",
-          Accept: "application/vnd.github+json",
-        },
-        body: JSON.stringify({
-          message: "Update agenda.json via Pandagenda UI",
-          content: Buffer.from(JSON.stringify(events, null, 2)).toString("base64"),
-          sha: sha, // Inseriamo lo SHA recuperato sopra
-        }),
-      }
-    );
-
-    if (!updateFile.ok) {
-      const errorMsg = await updateFile.text();
-      throw new Error(`Errore durante l'aggiornamento su GitHub: ${errorMsg}`);
+    if (req.method !== "POST") {
+      return res.status(405).json({ message: "Metodo non consentito" });
     }
 
-    return res.status(200).json({ message: "Salvataggio completato con successo!" });
+    const body =
+      typeof req.body === "string"
+        ? (() => {
+            try {
+              return JSON.parse(req.body);
+            } catch {
+              return null;
+            }
+          })()
+        : req.body;
 
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ message: "Formato agenda non valido (atteso un oggetto)." });
+    }
+
+    const candidateEvents =
+      body.action === "set" && body.events && typeof body.events === "object" && !Array.isArray(body.events)
+        ? body.events
+        : body;
+
+    const normalizedEvents = normalizeEventsObject(candidateEvents);
+    await client.set(REDIS_KEY, normalizedEvents);
+
+    return res.status(200).json({
+      message: "Salvataggio completato con successo!",
+      events: normalizedEvents,
+    });
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: error.message });
+    console.error("Errore update_agendaAPI:", error);
+    return res.status(500).json({ error: error.message || "Errore interno" });
   }
 }

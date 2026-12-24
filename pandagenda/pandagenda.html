@@ -384,16 +384,32 @@ let year = today.getFullYear(), month = today.getMonth();
 let events = {}; 
 let selectedDateStr = null, editEventIdx = null;
 
+const apiAgendaURL = "https://tisbatuffoblog.vercel.app/api/update_agendaAPI";
 const imgMap = { "": "img/nessuna.png", cibo: "img/cibo.png", giretto: "img/giretto.png", girolungo: "img/girolungo.png", evento: "img/evento.png", compleanno: "img/compleanno.png", festa: "img/festa.png" };
 const colorMap = { "": "var(--c-nessuna)", cibo: "var(--c-cibo)", giretto: "var(--c-giretto)", girolungo: "var(--c-girolungo)", evento: "var(--c-evento)", compleanno: "var(--c-compleanno)", festa: "var(--c-festa)" };
 const mesiNomi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 
+function normalizeEventsMap(rawData) {
+  const normalized = {};
+  if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) return normalized;
+  for (let k in rawData) {
+    const val = rawData[k];
+    normalized[k] = Array.isArray(val) ? val : (val && typeof val === "object" ? [val] : []);
+  }
+  return normalized;
+}
+
 async function init() {
   try { 
-    const res = await fetch("agenda.json",{cache:"no-store"}); 
-    const rawData = await res.json() || {}; 
-    for (let k in rawData) events[k] = Array.isArray(rawData[k]) ? rawData[k] : [rawData[k]];
-  } catch(e) { events = {}; }
+    const res = await fetch(apiAgendaURL, { method: "GET", cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = await res.json();
+    const rawData = payload && typeof payload === "object" && "events" in payload ? payload.events : payload;
+    events = normalizeEventsMap(rawData);
+  } catch(e) {
+    console.warn("Fallback agenda in locale:", e);
+    events = {};
+  }
   render();
 }
 
@@ -541,6 +557,9 @@ btnDelete.onclick = () => {
 };
 
 document.getElementById("btn-confirm").onclick = async () => {
+  const btnConfirm = document.getElementById("btn-confirm");
+  const snapshot = JSON.parse(JSON.stringify(events || {}));
+
   const name = document.getElementById("in-name").value.trim();
   const type = document.getElementById("in-type").value;
   const rec = document.getElementById("in-recurrence").value;
@@ -559,15 +578,25 @@ document.getElementById("btn-confirm").onclick = async () => {
   modal.style.display = "none";
   render();
 
+  btnConfirm.disabled = true;
   try {
-      const res = await fetch("https://tisbatuffoblog.vercel.app/api/update_agendaAPI", { 
+      const res = await fetch(apiAgendaURL, { 
           method: "POST", 
           headers: { "Content-Type": "application/json" }, 
           body: JSON.stringify(events) 
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      if (data && data.events && typeof data.events === "object") {
+          events = normalizeEventsMap(data.events);
+          render();
+      }
   } catch(e) { 
+      events = snapshot;
+      render();
       alert("Errore durante il salvataggio automatico sul server."); 
+  } finally {
+      btnConfirm.disabled = false;
   }
 };
 

@@ -351,13 +351,13 @@
     const apiDocceURL = "https://tisbatuffoblog.vercel.app/api/update_docceAPI";
     const fallbackDocceData = { lastShowerDate: null };
 
-    const seriesStyles = [
-      { color: "#2366c6", dash: [] },
-      { color: "#ff4d4d", dash: [8, 4] },
-      { color: "#009e60", dash: [2, 4] },
-      { color: "#8e44ad", dash: [12, 4, 3, 4] },
-      { color: "#ff802b", dash: [6, 3] },
-      { color: "#00838f", dash: [14, 5] }
+    const seriesColors = [
+      "#2366c6",
+      "#ff4d4d",
+      "#009e60",
+      "#8e44ad",
+      "#ff802b",
+      "#00838f"
     ];
 
     function getSortedYears() {
@@ -450,12 +450,13 @@
       const yearsToPlot = isAll ? getSortedYears().slice().reverse() : [selectedYear];
       const seriesList = yearsToPlot.map((year, idx) => {
         const annoData = dataDocce[year] || {};
-        const style = seriesStyles[idx % seriesStyles.length];
+        const isCurrentYear = year === curY;
         return {
           year,
           vals: mesi.map((_, i) => Number(annoData[i + 1]) || 0),
-          color: style.color,
-          dash: style.dash
+          color: seriesColors[idx % seriesColors.length],
+          lineWidth: isAll ? (isCurrentYear ? 3.6 : 1.9) : 3.5,
+          isCurrentYear
         };
       });
 
@@ -483,7 +484,7 @@
         24
       );
 
-      // Legenda in modalità "Tutti"
+      // Legenda in modalità "Tutti" (linee continue, spessore differenziato)
       if (isAll) {
         const itemW = isCompact ? 68 : 88;
         const perRow = Math.max(1, Math.floor((cssWidth - 24) / itemW));
@@ -501,12 +502,11 @@
 
           ctx.beginPath();
           ctx.strokeStyle = s.color;
-          ctx.lineWidth = 3;
-          ctx.setLineDash(s.dash);
+          ctx.lineWidth = s.lineWidth;
+          ctx.setLineDash([]);
           ctx.moveTo(startX, y);
           ctx.lineTo(startX + 20, y);
           ctx.stroke();
-          ctx.setLineDash([]);
 
           ctx.fillStyle = "#1b2566";
           ctx.fillText(String(s.year), startX + 25, y);
@@ -577,20 +577,20 @@
 
         ctx.beginPath();
         ctx.strokeStyle = s.color;
-        ctx.lineWidth = isAll ? 2.8 : 3.5;
+        ctx.lineWidth = s.lineWidth;
         ctx.lineJoin = "round";
-        ctx.setLineDash(s.dash);
+        ctx.setLineDash([]);
         points.forEach((pt, i) => {
           i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
         });
         ctx.stroke();
-        ctx.setLineDash([]);
 
         points.forEach((pt, i) => {
           const isCurrentMonth = (!isAll && selectedYear === curY && i + 1 === curM);
+          const radius = isCurrentMonth ? 6.5 : (isAll ? (s.isCurrentYear ? 4.4 : 3.2) : 4.2);
 
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, isCurrentMonth ? 6.5 : (isAll ? 3.5 : 4.2), 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
           ctx.fillStyle = isCurrentMonth ? "red" : s.color;
           ctx.fill();
           ctx.strokeStyle = "#fff";
