@@ -10,7 +10,7 @@ const SEED_SONGS = [
     file: "PandaPlose.mp3",
     publicId: `${CLOUDINARY_FOLDER}/PandaPlose`,
     title: "PandaPlose",
-    url: "https://res.cloudinary.com/qq5jzhsp/video/upload/SbatuffoBlog/pandamusic/pandasong/PandaPlose.mp3",
+    url: "https://res.cloudinary.com/qq5jzhsp/video/upload/v1798037934/PandaPlose.mp3",
     addedAt: "2026-12-23T00:00:00.000Z",
   },
   {

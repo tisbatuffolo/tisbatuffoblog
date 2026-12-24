@@ -190,6 +190,10 @@ header {
     animation: pulseNote 1.2s ease-in-out infinite;
 }
 
+.note-btn.paused {
+    color: var(--accent);
+}
+
 @keyframes pulseNote {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.07); }
@@ -229,6 +233,31 @@ header {
     font-size: 1.15rem;
     margin-bottom: 10px;
     color: var(--sbatuffo-blue);
+}
+
+.pandasong-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.pandasong-header .pandasong-now-playing {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.btn.btn-song-autoplay {
+    flex: 0 0 auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 1.35rem;
+    line-height: 1;
 }
 
 .pandasong-timeline {
@@ -808,7 +837,10 @@ footer {
   <div class="pandasongs-grid" id="pandasongs-container"></div>
 
   <div class="pandasong-controls" id="pandasong-controls">
-    <div class="pandasong-now-playing" id="pandasong-now-playing">Nessuna traccia selezionata</div>
+    <div class="pandasong-header">
+      <div class="pandasong-now-playing" id="pandasong-now-playing">Nessuna traccia selezionata</div>
+      <button type="button" id="btn-song-autoplay" class="btn btn-link btn-song-autoplay" aria-label="Riproduzione continua attiva" aria-pressed="true" title="Riproduzione continua attiva">🔀</button>
+    </div>
     <audio id="pandasong-audio" preload="metadata" playsinline></audio>
     <div class="pandasong-timeline">
       <input type="range" id="pandasong-progress" class="pandasong-progress" min="0" max="100" step="0.1" value="0" aria-label="Avanzamento PandaSong">
@@ -816,9 +848,8 @@ footer {
     </div>
     <div class="pandasong-actions">
       <button type="button" id="btn-song-toggle" class="btn btn-play">Pausa ⏸️</button>
-      <button type="button" id="btn-song-stop" class="btn btn-link">Stop ⏹️</button>
-      <button type="button" id="btn-song-edit" class="btn btn-link">Modifica ✏️</button>
       <button type="button" id="btn-song-close" class="btn btn-link">Chiudi ✖</button>
+      <button type="button" id="btn-song-edit" class="btn btn-link">Modifica ✏️</button>
       <button type="button" id="btn-song-delete" class="btn btn-danger">Elimina 🗑️</button>
     </div>
   </div>
@@ -837,7 +868,7 @@ footer {
   
   <div class="btn-add-container">
       <button id="btn-add-playlist" class="btn btn-play" style="padding: 15px 30px; font-size: 1.1rem;">
-          ➕ Aggiungi nuova Playlist
+          ➕ Aggiungi Playlist
       </button>
   </div>
 
@@ -938,10 +969,12 @@ let playlistsData = [];
 let concertsData = [];
 let pandaSongsData = [];
 let activeSongIndex = -1;
+let autoContinueSongs = true;
 let isSpotifyApiReady = false;
 let editingIndex = -1;
 let editingConcertIndex = -1;
 let tempConcertImages = [];
+let removedConcertPublicIds = [];
 
 const apiMusicURL = "https://tisbatuffoblog.vercel.app/api/update_musicAPI";
 const apiConcertURL = "https://tisbatuffoblog.vercel.app/api/update_concertAPI";
@@ -962,6 +995,70 @@ const fallbackPandaSongs = [
     }
 ];
 
+const fallbackConcertsData = [
+    {
+        id: "concerto_1",
+        title: "Vasco",
+        location: "Trento",
+        date: "20 maggio 2022",
+        color: "#01f9a6",
+        images: Array.from({ length: 10 }, (_, i) => ({
+            url: `https://res.cloudinary.com/qq5jzhsp/image/upload/concerto_1_${i + 1}.jpg`,
+            publicId: `concerto_1_${i + 1}`
+        }))
+    },
+    {
+        id: "concerto_2",
+        title: "Cristina",
+        location: "Bussolengo",
+        date: "30 giugno 2023",
+        color: "#ff4757",
+        images: Array.from({ length: 2 }, (_, i) => ({
+            url: `https://res.cloudinary.com/qq5jzhsp/image/upload/concerto_2_${i + 1}.jpg`,
+            publicId: `concerto_2_${i + 1}`
+        }))
+    },
+    {
+        id: "concerto_3",
+        title: "GemBoy",
+        location: "Pergine",
+        date: "13 giugno 2026",
+        color: "#d0ff01",
+        images: Array.from({ length: 3 }, (_, i) => ({
+            url: `https://res.cloudinary.com/qq5jzhsp/image/upload/concerto_3_${i + 1}.jpg`,
+            publicId: `concerto_3_${i + 1}`
+        }))
+    },
+    {
+        id: "concerto_4",
+        title: "Max Pezzali",
+        location: "Padova",
+        date: "09 luglio 2026",
+        color: "#000f63",
+        images: Array.from({ length: 8 }, (_, i) => ({
+            url: `https://res.cloudinary.com/qq5jzhsp/image/upload/concerto_4_${i + 1}.jpg`,
+            publicId: `concerto_4_${i + 1}`
+        }))
+    }
+];
+
+async function fetchConcerts() {
+    try {
+        const res = await fetch(apiConcertURL, { method: "GET", cache: "no-store" });
+        if (res.ok) {
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : data?.concerts;
+            concertsData = Array.isArray(list) ? list : [];
+        } else {
+            concertsData = [...fallbackConcertsData];
+        }
+    } catch (err) {
+        console.warn("Fallback concerti in locale:", err);
+        concertsData = [...fallbackConcertsData];
+    }
+    renderConcerts();
+}
+
 // --- PANDA SONGS: FETCH, RENDER, AUDIO & MEDIA SESSION ---
 const songAudioEl = document.getElementById("pandasong-audio");
 const songControlsEl = document.getElementById("pandasong-controls");
@@ -969,7 +1066,7 @@ const songNowPlayingEl = document.getElementById("pandasong-now-playing");
 const songProgressEl = document.getElementById("pandasong-progress");
 const songDurationEl = document.getElementById("pandasong-duration");
 const btnSongToggle = document.getElementById("btn-song-toggle");
-const btnSongStop = document.getElementById("btn-song-stop");
+const btnSongAutoplay = document.getElementById("btn-song-autoplay");
 const btnSongEdit = document.getElementById("btn-song-edit");
 const btnSongClose = document.getElementById("btn-song-close");
 const btnSongDelete = document.getElementById("btn-song-delete");
@@ -1006,6 +1103,16 @@ function resetSongTimeline() {
     songDurationEl.textContent = "0:00 / 0:00";
 }
 
+function updateAutoContinueButton() {
+    const label = autoContinueSongs
+        ? "Riproduzione continua attiva"
+        : "Riproduzione continua disattiva: stop e chiusura";
+    btnSongAutoplay.textContent = autoContinueSongs ? "🔀" : "⏭️";
+    btnSongAutoplay.setAttribute("aria-label", label);
+    btnSongAutoplay.setAttribute("aria-pressed", String(autoContinueSongs));
+    btnSongAutoplay.title = label;
+}
+
 if ("mediaSession" in navigator) {
     navigator.mediaSession.setActionHandler("play", () => songAudioEl.play().catch(() => {}));
     navigator.mediaSession.setActionHandler("pause", () => songAudioEl.pause());
@@ -1029,10 +1136,11 @@ function renderPandaSongs() {
     pandaSongsData.forEach((song, index) => {
         const isCurrent = index === activeSongIndex;
         const isPlaying = isCurrent && !songAudioEl.paused && !songAudioEl.ended;
+        const isPaused = isCurrent && songAudioEl.paused;
         const card = document.createElement("div");
         card.className = `pandasong-card${isCurrent ? " is-active" : ""}${isPlaying ? " is-playing" : ""}`;
         card.innerHTML = `
-            <button type="button" class="note-btn${isPlaying ? " playing" : ""}" onclick="onNoteClick(${index})" aria-label="Riproduci ${song.title}">
+            <button type="button" class="note-btn${isPlaying ? " playing" : ""}${isPaused ? " paused" : ""}" onclick="onNoteClick(${index})" aria-label="Riproduci ${song.title}">
                 ${isPlaying ? "▶" : isCurrent ? "⏸" : "♪"}
             </button>
             <div class="pandasong-title">${song.title}</div>
@@ -1150,11 +1258,11 @@ songProgressEl.addEventListener("input", () => {
 });
 
 songAudioEl.addEventListener("ended", () => {
-    if (pandaSongsData.length > 1 && activeSongIndex >= 0) {
+    if (autoContinueSongs && pandaSongsData.length > 1 && activeSongIndex >= 0) {
         const nextIndex = (activeSongIndex + 1) % pandaSongsData.length;
         playPandaSong(nextIndex);
     } else {
-        stopPandaSong();
+        closePandaSongPlayer();
     }
 });
 
@@ -1164,7 +1272,10 @@ btnSongToggle.addEventListener("click", () => {
     else songAudioEl.pause();
 });
 
-btnSongStop.addEventListener("click", stopPandaSong);
+btnSongAutoplay.addEventListener("click", () => {
+    autoContinueSongs = !autoContinueSongs;
+    updateAutoContinueButton();
+});
 btnSongEdit.addEventListener("click", async () => {
     if (activeSongIndex < 0) return;
     const song = pandaSongsData[activeSongIndex];
@@ -1204,6 +1315,7 @@ btnSongEdit.addEventListener("click", async () => {
     }
 });
 btnSongClose.addEventListener("click", closePandaSongPlayer);
+updateAutoContinueButton();
 
 btnSongDelete.addEventListener("click", async () => {
     if (activeSongIndex < 0) return;
@@ -1305,26 +1417,12 @@ btnPandaSongOk.addEventListener("click", async () => {
     }
 });
 
-// --- UTILITIES FOTO CONCERTI ---
-function loadLegacyConcertImages(concert, callback) {
-    if (concert.images.length > 0 && concert.images.some(img => img.includes(concert.id))) {
-        if (callback) callback();
-        return;
-    }
-    let currentIndex = 1;
-    function tryLoadNextImage() {
-        const imagePath = `img/${concert.id}/${concert.id} (${currentIndex}).jpg`;
-        const img = new Image();
-        img.onload = function() {
-            if (!concert.images.includes(imagePath)) concert.images.push(imagePath);
-            currentIndex++;
-            if (currentIndex <= 50) tryLoadNextImage();
-            else if (callback) callback();
-        };
-        img.onerror = function() { if (callback) callback(); };
-        img.src = imagePath;
-    }
-    tryLoadNextImage();
+// --- UTILITIES & FETCH CONCERTI (REDIS + CLOUDINARY) ---
+function normalizeConcertImage(img) {
+    if (!img) return null;
+    if (typeof img === "string") return { url: img, publicId: null };
+    if (typeof img === "object" && img.url) return { url: img.url, publicId: img.publicId || null };
+    return null;
 }
 
 function resizeImage(file, maxWidth = 800) {
@@ -1351,14 +1449,15 @@ function resizeImage(file, maxWidth = 800) {
 
 async function fetchConcerts() {
     try {
-        const res = await fetch(`concert.json?v=${Date.now()}`);
+        const res = await fetch(apiConcertURL, { method: "GET", cache: "no-store" });
         if (res.ok) {
-            concertsData = await res.json();
-            await Promise.all(concertsData.map(c => new Promise(resolve => loadLegacyConcertImages(c, resolve))));
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : data?.concerts;
+            concertsData = Array.isArray(list) ? list : [];
             renderConcerts();
         }
     } catch (err) {
-        console.error("Errore recupero concert.json:", err);
+        console.error("Errore recupero concerti:", err);
     }
 }
 
@@ -1366,7 +1465,13 @@ function renderConcerts() {
     const container = document.getElementById('concerts-container');
     container.innerHTML = '';
     concertsData.forEach((concert, index) => {
-        const imagesHtml = concert.images.map((src, imgIdx) => `<img src="${src}" alt="Foto ${concert.title} ${imgIdx}">`).join('');
+        const images = Array.isArray(concert.images) ? concert.images : [];
+        const imagesHtml = images
+            .map((raw, imgIdx) => {
+                const img = normalizeConcertImage(raw);
+                return img ? `<img src="${img.url}" alt="Foto ${concert.title} ${imgIdx}">` : '';
+            })
+            .join('');
         container.innerHTML += `
         <div class="concert-card" style="border-color: ${concert.color}; box-shadow: 0 0 20px ${concert.color}25, inset 0 0 15px ${concert.color}15;">
             <button class="btn-edit-concert" onclick="openEditConcertModal(${index})" title="Modifica Concerto">+</button>
@@ -1384,16 +1489,27 @@ const modalConcertOverlay = document.getElementById("modal-concert-overlay");
 function renderPhotoEditorGrid() {
     const grid = document.getElementById('photo-editor-grid');
     grid.innerHTML = '';
-    tempConcertImages.forEach((src, idx) => {
+    tempConcertImages.forEach((img, idx) => {
+        const src = typeof img === "string" ? img : img.url;
         grid.innerHTML += `<div class="photo-thumb-container"><img src="${src}" alt="Thumb"><button class="btn-delete-photo" onclick="deleteTempPhoto(${idx})">✖</button></div>`;
     });
 }
-window.deleteTempPhoto = function(idx) { tempConcertImages.splice(idx, 1); renderPhotoEditorGrid(); };
+window.deleteTempPhoto = function(idx) {
+    const removed = tempConcertImages[idx];
+    if (removed && typeof removed === "object" && removed.publicId) {
+        removedConcertPublicIds.push(removed.publicId);
+    }
+    tempConcertImages.splice(idx, 1);
+    renderPhotoEditorGrid();
+};
 
 document.getElementById('concert-photos-input').addEventListener('change', async (e) => {
     const files = e.target.files;
     if (!files.length) return;
-    for (let i = 0; i < files.length; i++) tempConcertImages.push(await resizeImage(files[i]));
+    for (let i = 0; i < files.length; i++) {
+        const dataUrl = await resizeImage(files[i]);
+        tempConcertImages.push({ url: dataUrl, publicId: null });
+    }
     renderPhotoEditorGrid();
     e.target.value = '';
 });
@@ -1407,6 +1523,7 @@ document.getElementById("btn-add-concert").onclick = () => {
     document.getElementById("concert-data").value = "";
     document.getElementById("concert-color").value = "#01f9a6";
     tempConcertImages = [];
+    removedConcertPublicIds = [];
     renderPhotoEditorGrid();
     modalConcertOverlay.style.display = "flex";
 };
@@ -1420,7 +1537,10 @@ window.openEditConcertModal = function(index) {
     document.getElementById("concert-luogo").value = c.location;
     document.getElementById("concert-data").value = c.date;
     document.getElementById("concert-color").value = c.color;
-    tempConcertImages = [...c.images];
+    tempConcertImages = (Array.isArray(c.images) ? c.images : [])
+        .map(normalizeConcertImage)
+        .filter(Boolean);
+    removedConcertPublicIds = [];
     renderPhotoEditorGrid();
     modalConcertOverlay.style.display = "flex";
 };
@@ -1428,28 +1548,78 @@ window.openEditConcertModal = function(index) {
 document.getElementById("btn-concert-cancel").onclick = () => { modalConcertOverlay.style.display = "none"; };
 
 document.getElementById("btn-concert-ok").onclick = async () => {
-    const title = document.getElementById("concert-nome").value;
-    const location = document.getElementById("concert-luogo").value;
-    const date = document.getElementById("concert-data").value;
+    const title = document.getElementById("concert-nome").value.trim();
+    const location = document.getElementById("concert-luogo").value.trim();
+    const date = document.getElementById("concert-data").value.trim();
     const color = document.getElementById("concert-color").value;
     if (!title || !location || !date) return alert("Compila titolo, luogo e data!");
 
-    const arrayAggiornato = [...concertsData];
-    if (editingConcertIndex === -1) {
-        arrayAggiornato.push({ id: 'concerto_' + Date.now(), title, location, date, color, images: [...tempConcertImages] });
-    } else {
-        Object.assign(arrayAggiornato[editingConcertIndex], { title, location, date, color, images: [...tempConcertImages] });
+    const btnOk = document.getElementById("btn-concert-ok");
+    btnOk.disabled = true;
+    btnOk.textContent = "Salvataggio...";
+
+    const concertId = editingConcertIndex === -1
+        ? 'concerto_' + Date.now()
+        : concertsData[editingConcertIndex].id;
+
+    try {
+        const res = await fetch(apiConcertURL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "save",
+                concert: {
+                    id: concertId,
+                    title,
+                    location,
+                    date,
+                    color,
+                    images: tempConcertImages
+                },
+                removedPublicIds: removedConcertPublicIds
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Errore salvataggio concerto");
+
+        concertsData = Array.isArray(data.concerts) ? data.concerts : concertsData;
+        renderConcerts();
+        modalConcertOverlay.style.display = "none";
+    } catch (err) {
+        alert(`Errore durante il salvataggio: ${err.message}`);
+    } finally {
+        btnOk.disabled = false;
+        btnOk.textContent = "Salva Concerto 🎸";
     }
-    const res = await fetch(apiConcertURL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arrayAggiornato) });
-    if (res.ok) { concertsData = arrayAggiornato; renderConcerts(); modalConcertOverlay.style.display = "none"; }
 };
 
 document.getElementById("btn-concert-delete").onclick = async () => {
+    if (editingConcertIndex < 0) return;
     if (!confirm("Sei sicuro di voler eliminare l'intero concerto?")) return;
-    const arrayAggiornato = [...concertsData];
-    arrayAggiornato.splice(editingConcertIndex, 1);
-    const res = await fetch(apiConcertURL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arrayAggiornato) });
-    if (res.ok) { concertsData = arrayAggiornato; renderConcerts(); modalConcertOverlay.style.display = "none"; }
+
+    const btnDel = document.getElementById("btn-concert-delete");
+    btnDel.disabled = true;
+    btnDel.textContent = "Eliminazione...";
+
+    try {
+        const targetId = concertsData[editingConcertIndex].id;
+        const res = await fetch(apiConcertURL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "delete", id: targetId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Errore eliminazione concerto");
+
+        concertsData = Array.isArray(data.concerts) ? data.concerts : concertsData;
+        renderConcerts();
+        modalConcertOverlay.style.display = "none";
+    } catch (err) {
+        alert(`Errore durante l'eliminazione: ${err.message}`);
+    } finally {
+        btnDel.disabled = false;
+        btnDel.textContent = "Elimina Concerto 🗑️";
+    }
 };
 
 // --- LOGICA PLAYLIST ---
