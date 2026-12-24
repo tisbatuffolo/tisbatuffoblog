@@ -1,108 +1,124 @@
+import { Redis } from "@upstash/redis";
+
+const REDIS_KEY = "doccelunghe:data";
+
+const SEED_DOCCE = {
+  lastShowerDate: null,
+};
+
+let redis;
+
+function getRedis() {
+  if (!redis) {
+    const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (!url || !token) {
+      throw new Error("Configurazione Redis mancante in Vercel.");
+    }
+    redis = new Redis({ url, token });
+  }
+  return redis;
+}
+
+function normalizeDocceData(raw) {
+  if (!raw) return { ...SEED_DOCCE };
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : { ...SEED_DOCCE };
+    } catch {
+      return { ...SEED_DOCCE };
+    }
+  }
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    return raw;
+  }
+  return { ...SEED_DOCCE };
+}
+
+async function readDocce(client) {
+  const raw = await client.get(REDIS_KEY);
+  if (raw === null || raw === undefined) {
+    await client.set(REDIS_KEY, SEED_DOCCE);
+    return { ...SEED_DOCCE };
+  }
+  return normalizeDocceData(raw);
+}
+
 export default async function handler(req, res) {
-  // ✅ CORS
+  // CORS
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-  const OWNER = "tisbatuffolo";
-  const REPO = "tisbatuffoblog";
-  const FILE_PATH = "doccelunghe/docce.json";
-
-  if (!GITHUB_TOKEN) {
-    return res.status(500).json({ error: "GITHUB_TOKEN non impostato" });
-  }
-
   try {
-    // 1️⃣ Recupero del file docce.json da GitHub
-    const getFileRes = await fetch(
-      `https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE_PATH}`,
-      {
-        headers: {
-          Authorization: `Bearer ${GITHUB_TOKEN}`,
-          Accept: "application/vnd.github+json"
-        }
-      }
-    );
+    const client = getRedis();
 
-    if (!getFileRes.ok) {
-      throw new Error("Impossibile leggere docce.json da GitHub");
+    if (req.method === "GET") {
+      const docce = await readDocce(client);
+      return res.status(200).json({ docce });
     }
 
-    const fileData = await getFileRes.json();
-    const decodedContent = Buffer.from(
-      fileData.content,
-      "base64"
-    ).toString("utf8");
-
-    let docceData;
-    try {
-      docceData = JSON.parse(decodedContent);
-    } catch {
-      docceData = {};
+    if (req.method !== "POST") {
+      return res.status(405).json({ error: "Method not allowed" });
     }
 
-    // 2️⃣ Logica di incremento
+    const body =
+      typeof req.body === "string"
+        ? (() => {
+            try {
+              return JSON.parse(req.body);
+            } catch {
+              return {};
+            }
+          })()
+        : req.body || {};
+
+    // Sostituzione esplicita opzionale dell'intero oggetto (es. import/migrazione iniziale)
+    if (body.action === "set" && body.docce && typeof body.docce === "object" && !Array.isArray(body.docce)) {
+      const cleaned = normalizeDocceData(body.docce);
+      await client.set(REDIS_KEY, cleaned);
+      return res.status(200).json({
+        success: true,
+        docce: cleaned,
+      });
+    }
+
+    const docceData = await readDocce(client);
+
+    // Logica di incremento
     const today = new Date();
     const year = String(today.getFullYear());
     const month = String(today.getMonth() + 1);
 
-    if (!docceData[year]) {
+    if (!docceData[year] || typeof docceData[year] !== "object") {
       docceData[year] = {};
       for (let m = 1; m <= 12; m++) {
         docceData[year][String(m)] = 0;
       }
     }
 
-    docceData[year][month] = (docceData[year][month] || 0) + 1;
-    
-    // 🔥 NUOVO: Salvataggio della data dell'ultima doccia
-    docceData["lastShowerDate"] = today.toISOString();
+    docceData[year][month] = (Number(docceData[year][month]) || 0) + 1;
+    docceData.lastShowerDate = today.toISOString();
 
-    // 3️⃣ Commit aggiornato su GitHub
-    const updatedContentBase64 = Buffer.from(
-      JSON.stringify(docceData, null, 2)
-    ).toString("base64");
+    await client.set(REDIS_KEY, docceData);
 
-    const updateRes = await fetch(
-      `https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE_PATH}`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${GITHUB_TOKEN}`,
-          Accept: "application/vnd.github+json",
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: "🚿 Incremento doccia",
-          content: updatedContentBase64,
-          sha: fileData.sha
-        })
-      }
-    );
-
-    if (!updateRes.ok) {
-      throw new Error("Errore durante il commit su GitHub");
-    }
-
-    // ✅ Successo
     return res.status(200).json({
       success: true,
       year,
       month,
-      valore: docceData[year][month]
+      valore: docceData[year][month],
+      lastShowerDate: docceData.lastShowerDate,
+      docce: docceData,
     });
-
   } catch (err) {
     console.error("Errore update_docceAPI:", err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message || "Errore interno" });
   }
 }
