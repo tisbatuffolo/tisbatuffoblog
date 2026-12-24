@@ -23,5 +23,10 @@ const dati_corridoio = [
         "titolo": "Portachiavi TiSbatuffolo",
         "immagine": "Portachiavi TiSbatuffolo.jpg",
         "pandaforma": false
+    },
+    {
+        "titolo": "Pandalbero di Natel",
+        "immagine": "Pandalbero di Natel.jpg",
+        "pandaforma": true
     }
 ];
