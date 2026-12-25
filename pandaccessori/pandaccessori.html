@@ -45,6 +45,7 @@ header { background: #fff; padding: 25px 10px 10px; text-align: center; position
 .total-title { font-family: 'Luckiest Guy', cursive; font-size: 1.6rem; color: #000; margin: 45px 0 10px; letter-spacing: 1px; text-align: center; }
 .total-title span { color: var(--primary); font-size: 2rem; }
 .total-sub { font-size: clamp(1rem, 2vw, 1.2rem); color: #555; text-align: center; margin-bottom: 35px; font-weight: 600; }
+.total-sub span { color: var(--primary); }
 
 /* --- MAPPA RIFINITA & RESPONSIVE --- */
 .map-outer { padding: 4vw 0; background: transparent; }
@@ -202,7 +203,13 @@ header { background: #fff; padding: 25px 10px 10px; text-align: center; position
 .btn-submit:active { transform: translate(2px, 2px); box-shadow: 0px 0px 0px var(--cartoon-border); }
 
 .bottom-area { margin-top: 80px; }
-footer { padding: 40px 10px; text-align: center; font-family: 'Grandstander'; font-weight: 600; color: #666; font-size: 1.1rem; border-top: 2px solid #eee; }
+footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top: 1px solid #eee; }
+.footer-container { display: flex; justify-content: center; align-items: center; position: relative; max-width: 1100px; margin: 0 auto; }
+.footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; line-height: 1.7; white-space: nowrap; }
+
+@media (max-width: 450px) {
+    .footer-text { font-size: 4.2vw; }
+}
 
 @media (max-width: 600px) {
     .panda-wrapper { margin-top: 100px; width: 88%; }
@@ -494,12 +501,13 @@ footer { padding: 40px 10px; text-align: center; font-family: 'Grandstander'; fo
 </div>
 
 <div class="bottom-area">
-    <div class="section-divider" style="margin-bottom: 25px;"></div>
+    <div class="section-divider" style="margin-bottom: 80px;"></div>
     <footer>
-        @SbatuffoBlog 2026 - 
-        <a href="../index.html" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; vertical-align: middle;">
-        </a>
+        <div class="footer-container">
+            <div class="footer-text" style="display: flex; align-items: center; justify-content: center;">
+                @SbatuffoBlog 2026 - &nbsp;<a href="../index.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;">Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></a>
+            </div>
+        </div>
     </footer>
 </div>
 
@@ -526,6 +534,22 @@ let activeSet = [];
 let activeIdx = 0;
 let isSpecialMode = false;
 let currentSpecialType = "";
+let modalHistoryEntryPushed = false;
+
+function closeModal(removeHistoryEntry = true) {
+    document.getElementById('lightbox').classList.remove('active');
+    document.body.style.overflow = 'auto';
+
+    if (removeHistoryEntry && modalHistoryEntryPushed) {
+        modalHistoryEntryPushed = false;
+        history.back();
+    }
+}
+
+window.addEventListener('popstate', () => {
+    modalHistoryEntryPushed = false;
+    closeModal(false);
+});
 
 function normalizeItem(item, fallbackEnv, fallbackRoom = null, isExtra = false) {
     const ambiente = item.ambiente || fallbackEnv;
@@ -648,7 +672,7 @@ function initApp() {
         renderGrid(k, DB[k]);
     }
     document.getElementById('total-banner').innerHTML = `In totale abbiamo <span>${total}</span> Pandaccessori!`;
-    document.getElementById('total-sub-banner').innerText = `di cui ${kCount} hanno forma panda`;
+    document.getElementById('total-sub-banner').innerHTML = `di cui <span>${kCount}</span> hanno forma panda`;
 
     Object.keys(roomColors).forEach(r => {
         const count = DB.casa.filter(i => i.room === r).length;
@@ -700,11 +724,13 @@ function openModal(set, idx) {
     document.getElementById('m-extra-edit-area').style.display = 'none';
     
     updateModal();
+    if (!modalHistoryEntryPushed) {
+        history.pushState({ pandaccessoriModal: true }, '', location.href);
+        modalHistoryEntryPushed = true;
+    }
     document.getElementById('lightbox').classList.add('active');
     document.body.style.overflow = 'hidden';
 }
-
-function closeModal() { document.getElementById('lightbox').classList.remove('active'); document.body.style.overflow = 'auto'; }
 
 function nav(d) {
     document.getElementById('m-edit-area').style.display = 'none';

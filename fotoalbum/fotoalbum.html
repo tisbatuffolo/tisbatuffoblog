@@ -567,20 +567,13 @@
     }
 
     /* FOOTER */
-    footer { background: #fff; padding: 20px 10px 40px; border-top: 1px solid #eee; }
+    footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top: 1px solid #eee; }
     .footer-container { display: flex; justify-content: center; align-items: center; position: relative; max-width: 1100px; margin: 0 auto; }
-    .footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; }
-    .footer-home-link {
-      text-decoration: none;
-      color: inherit;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      vertical-align: middle;
-      transition: transform 0.2s ease;
+    .footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; line-height: 1.7; white-space: nowrap; }
+
+    @media (max-width: 450px) {
+      .footer-text { font-size: 4.2vw; }
     }
-    .footer-home-link:hover { transform: scale(1.05); }
-    .footer-home-link img { width: 60px; height: auto; }
 
     /* --- MOBILE RESPONSIVE --- */
     @media (max-width: 600px) {
@@ -616,7 +609,7 @@
   </div>
 </header>
 
-<div class="section-divider"></div>
+<div class="section-divider" style="margin-top: 60px;"></div>
 
 <main class="content">
   <section class="album-grid" id="albums-container">
@@ -627,11 +620,8 @@
 
 <footer>
   <div class="footer-container">
-    <div class="footer-text">
-      @SbatuffoBlog 2026 - 
-      <a href="../index.html" class="footer-home-link">
-        Home <img src="img/home.png" alt="Home">
-      </a>
+    <div class="footer-text" style="display: flex; align-items: center; justify-content: center;">
+      @SbatuffoBlog 2026 - &nbsp;<a href="../index.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;">Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></a>
     </div>
   </div>
 </footer>
@@ -858,6 +848,32 @@
   let controlsTimeout = null; 
   let isPlaying = false;
   let slideshowInterval = null;
+  let activeViewer = null;
+  let viewerHistoryEntryPushed = false;
+
+  function openViewerWithHistory(viewer) {
+    activeViewer = viewer;
+    if (!viewerHistoryEntryPushed) {
+      history.pushState({ fotoalbumViewer: true }, '', location.href);
+      viewerHistoryEntryPushed = true;
+    }
+  }
+
+  function closeViewerHistoryEntry(viewer, removeHistoryEntry = true) {
+    if (activeViewer === viewer) activeViewer = null;
+    if (removeHistoryEntry && viewerHistoryEntryPushed) {
+      viewerHistoryEntryPushed = false;
+      history.back();
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    const viewer = activeViewer;
+    activeViewer = null;
+    viewerHistoryEntryPushed = false;
+    if (viewer === 'lightbox') closeLightbox(null, false);
+    else if (viewer === 'video') closeVideo(null, false);
+  });
 
   const lightbox = document.getElementById('lightbox');
   const sliderImagesContainer = document.getElementById('slider-images');
@@ -885,6 +901,7 @@
     }
     
     updateCounter();
+    openViewerWithHistory('lightbox');
     lightbox.classList.add('active');
     lightbox.classList.add('show-controls');
     document.body.style.overflow = 'hidden';
@@ -892,7 +909,7 @@
     startControlsTimeout();
   }
 
-  function closeLightbox(e) {
+  function closeLightbox(e, removeHistoryEntry = true) {
     if(e) e.stopPropagation();
     stopSlideshow(); 
     exitFullscreenAndRotate();
@@ -903,6 +920,7 @@
     setTimeout(() => {
       sliderImagesContainer.innerHTML = '';
     }, 300);
+    closeViewerHistoryEntry('lightbox', removeHistoryEntry);
   }
 
   function changeSlide(direction, e) {
@@ -1110,6 +1128,7 @@
       albumAudio.src = "";
     }
 
+    openViewerWithHistory('video');
     videoLightbox.classList.add('active');
     videoLightbox.classList.remove('force-rotate');
     isVideoForceRotated = false;
@@ -1280,7 +1299,7 @@
     startVideoControlsTimeout();
   }
 
-  function closeVideo(e) {
+  function closeVideo(e, removeHistoryEntry = true) {
     if(e) e.stopPropagation();
     try { albumVideo.pause(); } catch(err) {}
     try { albumAudio.pause(); } catch(err) {}
@@ -1304,6 +1323,7 @@
       }
     }
     clearTimeout(videoControlsTimeout);
+    closeViewerHistoryEntry('video', removeHistoryEntry);
   }
 
   albumVideo.addEventListener('ended', closeVideo);

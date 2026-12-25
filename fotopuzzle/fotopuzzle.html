@@ -238,9 +238,13 @@
   }
 
   /* --- FOOTER --- */
-  footer { background: #fff; padding: 20px 10px 40px; border-top: 2px solid #eee; }
+  footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top: 1px solid #eee; }
   .footer-container { display: flex; justify-content: center; align-items: center; position: relative; max-width: 1100px; margin: 0 auto; }
-  .footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; }
+  .footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; line-height: 1.7; white-space: nowrap; }
+
+  @media (max-width: 450px) {
+    .footer-text { font-size: 4.2vw; }
+  }
 </style>
 </head>
 
@@ -313,6 +317,22 @@
   let allPuzzlesData = {}; 
   let currentPuzzleId = null;
   let currentIndex = -1;
+  let modalHistoryEntryPushed = false;
+
+  function closeModal(removeHistoryEntry = true) {
+    modal.style.display = 'none';
+    document.body.style.overflow = 'auto';
+
+    if (removeHistoryEntry && modalHistoryEntryPushed) {
+      modalHistoryEntryPushed = false;
+      history.back();
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    modalHistoryEntryPushed = false;
+    closeModal(false);
+  });
 
   /* --- GESTIONE SWIPE TOUCH SOLO MOBILE --- */
   let touchStartX = 0;
@@ -402,6 +422,10 @@
     currentPuzzleId = puzzleId;
     currentIndex = index;
     updateModalContent();
+    if (!modalHistoryEntryPushed) {
+      history.pushState({ fotopuzzleModal: true }, '', location.href);
+      modalHistoryEntryPushed = true;
+    }
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
   }
@@ -433,11 +457,6 @@
       currentIndex = newIndex;
       updateModalContent();
     }
-  }
-
-  function closeModal() {
-    modal.style.display = 'none';
-    document.body.style.overflow = 'auto';
   }
 
   function makeResponsive(id) {

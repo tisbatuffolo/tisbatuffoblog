@@ -32,15 +32,15 @@
     /* --- HEADER --- */
     header { background: #fff; padding: 25px 10px 5px; text-align: center; }
     .header-container { display: flex; justify-content: center; align-items: center; gap: 30px; position: relative; }
-    .brand-title { font-family: 'Grandstander', cursive; font-weight: 900; font-size: clamp(1.8rem, 7vw, 3.5rem); color: var(--sbatuffo-blue); text-decoration: none; line-height: 1; }
-    .brand-subtitle { font-weight: 700; font-size: clamp(0.75rem, 2.5vw, 1.1rem); color: var(--theme-color); text-transform: lowercase; }
+    .brand-title { font-family: 'Grandstander', cursive; font-weight: 900; font-size: clamp(2.2rem, 8vw, 4.2rem); color: var(--sbatuffo-blue); margin: 0; text-decoration: none; line-height: 1; }
+    .brand-subtitle { font-family: 'Fredoka', sans-serif; font-size: clamp(0.9rem, 3vw, 1.2rem); color: var(--theme-color); font-weight: 700; margin-top: 5px; letter-spacing: 1.5px; text-transform: lowercase; }
 
     /* --- DIVISORI --- */
     .section-divider {
       max-width: 200px;
       height: 3px;
       background: linear-gradient(to right, var(--theme-color) 0 calc(50% - 32px), transparent calc(50% - 32px) calc(50% + 32px), var(--theme-color) calc(50% + 32px) 100%);
-      margin: 30px auto;
+      margin: 40px auto;
       border-radius: 50px;
       position: relative;
       clear: both;
@@ -258,28 +258,12 @@
     }
 
     /* FOOTER */
-    footer { 
-      padding: 40px 10px; 
-      text-align: center; 
-      font-family: 'Grandstander'; 
-      font-weight: 600; 
-      color: #666; 
-      font-size: 1.1rem; 
-      border-top: 2px solid #eee; 
-    }
-    .footer-home-link { 
-      text-decoration: none; 
-      color: inherit; 
-      display: inline-flex; 
-      align-items: center; 
-      gap: 8px; 
-      vertical-align: middle;
-      transition: transform 0.2s ease;
-    }
-    .footer-home-link:hover { transform: scale(1.05); }
-    .footer-home-link img { 
-      width: 60px; 
-      height: auto; 
+    footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top: 1px solid #eee; }
+    .footer-container { display: flex; justify-content: center; align-items: center; position: relative; max-width: 1100px; margin: 0 auto; }
+    .footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; line-height: 1.7; white-space: nowrap; }
+
+    @media (max-width: 450px) {
+      .footer-text { font-size: 4.2vw; }
     }
   </style>
 </head>
@@ -294,7 +278,7 @@
     </div>
   </header>
 
-  <center><div class="section-divider"></div></center>
+  <center><div class="section-divider" style="margin-top: 60px;"></div></center>
 
   <main>
     <h2 class="main-title">Docce Insieme</h2>
@@ -335,10 +319,11 @@
   <center><div class="section-divider" style="margin-bottom: 80px;"></div></center>
 
   <footer>
-    @SbatuffoBlog 2026 - 
-    <a href="../index.html" class="footer-home-link">
-      Home <img src="img/home.png" alt="Home">
-    </a>
+    <div class="footer-container">
+      <div class="footer-text" style="display: flex; align-items: center; justify-content: center;">
+        @SbatuffoBlog 2026 - &nbsp;<a href="../index.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;">Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></a>
+      </div>
+    </div>
   </footer>
 
 <script>

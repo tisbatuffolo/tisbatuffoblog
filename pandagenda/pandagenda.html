@@ -77,7 +77,7 @@ header {
   max-width: 200px;
   height: 3px;
   background: linear-gradient(to right, var(--primary) 0 calc(50% - 30px), transparent calc(50% - 30px) calc(50% + 30px), var(--primary) calc(50% + 30px) 100%);
-  margin: 30px auto;
+  margin: 40px auto;
   border-radius: 50px;
   position: relative;
   clear: both;
@@ -275,20 +275,13 @@ td { height: 65px; vertical-align: top; border-radius: 10px; border: 2px solid #
 #btn-export-single { background: var(--accent); color: white; }
 
 /* FOOTER */
-footer { background: #fff; padding: 20px 10px 40px; border-top: 1px solid #eee;}
+footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top: 1px solid #eee; }
 .footer-container { display: flex; justify-content: center; align-items: center; position: relative; max-width: 1100px; margin: 0 auto; }
-.footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; }
-.footer-home-link { 
-  text-decoration: none; 
-  color: inherit; 
-  display: inline-flex; 
-  align-items: center; 
-  gap: 8px; 
-  vertical-align: middle;
-  transition: transform 0.2s ease;
+.footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; line-height: 1.7; white-space: nowrap; }
+
+@media (max-width: 450px) {
+  .footer-text { font-size: 4.2vw; }
 }
-.footer-home-link:hover { transform: scale(1.05); }
-.footer-home-link img { width: 60px; height: auto; }
 
 </style>
 </head>
@@ -303,7 +296,7 @@ footer { background: #fff; padding: 20px 10px 40px; border-top: 1px solid #eee;}
   </div>
 </header>
 
-<div class="section-divider"></div>
+<div class="section-divider" style="margin-top: 60px;"></div>
 
 <main class="container">
   <div class="nav-bar">
@@ -329,11 +322,8 @@ footer { background: #fff; padding: 20px 10px 40px; border-top: 1px solid #eee;}
 
 <footer>
   <div class="footer-container">
-    <div class="footer-text">
-      @SbatuffoBlog 2026 - 
-      <a href="../index.html" class="footer-home-link">
-        Home <img src="img/home.png" alt="Home">
-      </a>
+    <div class="footer-text" style="display: flex; align-items: center; justify-content: center;">
+      @SbatuffoBlog 2026 - &nbsp;<a href="../index.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;">Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></a>
     </div>
   </div>
 </footer>
@@ -383,6 +373,21 @@ const today = new Date(); today.setHours(0,0,0,0);
 let year = today.getFullYear(), month = today.getMonth();
 let events = {}; 
 let selectedDateStr = null, editEventIdx = null;
+let modalHistoryEntryPushed = false;
+
+function closeModal(removeHistoryEntry = true) {
+  modal.style.display = "none";
+
+  if (removeHistoryEntry && modalHistoryEntryPushed) {
+    modalHistoryEntryPushed = false;
+    history.back();
+  }
+}
+
+window.addEventListener("popstate", () => {
+  modalHistoryEntryPushed = false;
+  closeModal(false);
+});
 
 const apiAgendaURL = "https://tisbatuffoblog.vercel.app/api/update_agendaAPI";
 const imgMap = { "": "img/nessuna.png", cibo: "img/cibo.png", giretto: "img/giretto.png", girolungo: "img/girolungo.png", evento: "img/evento.png", compleanno: "img/compleanno.png", festa: "img/festa.png" };
@@ -547,6 +552,10 @@ function openModal(dateStr, idx = null, targetDate = null) {
   document.getElementById("in-type").value = ev.tipo || "";
   document.getElementById("in-recurrence").value = ev.ricorrenza || "singola";
   document.getElementById("modal-img").src = imgMap[ev.tipo || ""];
+  if (!modalHistoryEntryPushed) {
+    history.pushState({ pandagendaModal: true }, "", location.href);
+    modalHistoryEntryPushed = true;
+  }
   modal.style.display = "block";
 }
 
@@ -575,7 +584,7 @@ document.getElementById("btn-confirm").onclick = async () => {
       if (events[selectedDateStr].length === 0) delete events[selectedDateStr];
   }
   
-  modal.style.display = "none";
+  closeModal();
   render();
 
   btnConfirm.disabled = true;
@@ -699,7 +708,7 @@ document.getElementById("save-github").onclick = () => {
 };
 
 document.getElementById("in-type").onchange = (e) => document.getElementById("modal-img").src = imgMap[e.target.value];
-document.getElementById("btn-close-x").onclick = () => modal.style.display = "none";
+document.getElementById("btn-close-x").onclick = () => closeModal();
 document.getElementById("prev-m").onclick = () => { month--; if(month<0){month=11;year--;} render(); };
 document.getElementById("next-m").onclick = () => { month++; if(month>11){month=0;year++;} render(); };
 

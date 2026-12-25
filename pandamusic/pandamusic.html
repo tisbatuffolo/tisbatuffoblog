@@ -517,9 +517,8 @@ header {
 .cd-shape { 
     background: radial-gradient(circle at 30% 30%, #c8c8c8, #808080); 
     border-radius: 50%; 
-    width: 95vw; 
-    max-width: 550px;
-    aspect-ratio: 1; 
+    width: min(95vw, calc(95vh - 24px), 550px);
+    height: min(95vw, calc(95vh - 24px), 550px);
     display: flex; 
     flex-direction: column; 
     align-items: center; 
@@ -528,7 +527,6 @@ header {
     position: relative; 
     box-shadow: 0 0 0 4px var(--primary), 0 10px 30px rgba(0,0,0,0.5); 
     box-sizing: border-box; 
-    max-height: 95vh;
 }
 
 .cd-hole { 
@@ -575,6 +573,43 @@ header {
     background: transparent; 
     padding: 25px;
     max-height: calc(90vh - 50px);
+}
+
+.concert-title {
+    display: grid;
+    grid-template-columns: 1fr auto auto 1fr;
+    column-gap: 10px;
+    align-items: center;
+}
+
+.concert-title::after {
+    content: "VIP - ALL ACCESS";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-row: 2;
+    grid-column: 2 / 4;
+    justify-self: center;
+    width: 70%;
+    height: 22px;
+    margin-top: 8px;
+    background: #ffd700;
+    color: #000;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+}
+
+.concert-title #modal-concert-title-text {
+    grid-row: 1;
+    grid-column: 2;
+}
+
+.concert-title #btn-concert-cancel {
+    grid-row: 1;
+    grid-column: 3;
 }
 
 .score-edit-modal {
@@ -793,6 +828,27 @@ header {
 .cd-shape .modal-content {
     background: transparent;
     border-color: transparent;
+    max-height: calc(100% - 40px);
+    overflow: visible;
+}
+
+.cd-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border: 2.5px solid var(--stroke);
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
 }
 
 .form-group { margin-bottom: 12px; }
@@ -980,26 +1036,13 @@ header {
 }
 
 /* --- FOOTER --- */
-footer { 
-    padding: 40px 10px; 
-    text-align: center; 
-    font-family: 'Grandstander', cursive; 
-    font-weight: 600; 
-    color: #666; 
-    font-size: 1.1rem; 
-    border-top: 2px solid #eee; 
-}
+footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top: 1px solid #eee; }
+.footer-container { display: flex; justify-content: center; align-items: center; position: relative; max-width: 1100px; margin: 0 auto; }
+.footer-text { font-family: 'Grandstander', cursive; font-weight: 600; font-size: 1.2rem; color: #444; text-align: center; line-height: 1.7; white-space: nowrap; }
 
-.footer-home-link { 
-    text-decoration: none; 
-    color: inherit; 
-    display: inline-flex; 
-    align-items: center; 
-    gap: 8px; 
-    vertical-align: middle;
+@media (max-width: 450px) {
+    .footer-text { font-size: 4.2vw; }
 }
-
-.footer-home-link img { width: 60px; height: auto; }
 
 @media (max-width: 700px) { 
     .pandasongs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
@@ -1035,6 +1078,84 @@ footer {
     .pass-details { font-size: 0.85rem; }
     .slideshow img { height: 180px; }
 }
+
+@media (max-width: 700px), (max-height: 600px) {
+    .cd-shape .modal-content {
+        width: 82%;
+        padding: 8px 10px;
+        max-height: none;
+    }
+
+    .cd-close {
+        width: 28px;
+        height: 28px;
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .cd-shape #modal-title {
+        font-size: 1.45rem !important;
+        margin-bottom: 6px !important;
+    }
+
+    .cd-shape .form-group {
+        margin-bottom: 5px;
+    }
+
+    .cd-shape .form-group input {
+        height: 32px;
+        padding: 6px 8px;
+        font-size: 0.78rem;
+    }
+
+    .cd-shape .form-group label {
+        font-size: 0.78rem !important;
+    }
+
+    .cd-shape .modal-btns {
+        gap: 6px;
+        margin-top: 6px;
+    }
+
+    .cd-shape .modal-btns .btn {
+        padding: 7px 8px;
+        font-size: 0.72rem;
+    }
+}
+
+@media (max-height: 360px) {
+    .cd-shape .modal-content {
+        padding: 6px 8px;
+    }
+
+    .cd-close {
+        width: 24px;
+        height: 24px;
+        margin-bottom: 2px;
+    }
+
+    .cd-shape #modal-title {
+        font-size: 1rem !important;
+        margin-bottom: 4px !important;
+    }
+
+    .cd-shape .form-group {
+        margin-bottom: 3px;
+    }
+
+    .cd-shape .form-group input {
+        height: 28px;
+        padding: 4px 7px;
+    }
+
+    .cd-shape .modal-btns {
+        margin-top: 4px;
+    }
+
+    .cd-shape .modal-btns .btn {
+        padding: 5px 7px;
+    }
+}
 </style>
 </head>
 
@@ -1048,7 +1169,7 @@ footer {
   </div>
 </header>
 
-<div class="section-divider"></div>
+<div class="section-divider" style="margin-top: 60px;"></div>
 
 <main class="container">
   <!-- NUOVA SEZIONE PANDA SONGS -->
@@ -1103,13 +1224,14 @@ footer {
   </div>
 </main>
 
-<div class="section-divider"></div>
+<div class="section-divider" style="margin-bottom: 80px;"></div>
 
 <footer>
-    @SbatuffoBlog 2026 - 
-    <a href="../index.html" class="footer-home-link">
-      Home <img src="img/home.png" alt="Home">
-    </a>
+    <div class="footer-container">
+        <div class="footer-text" style="display: flex; align-items: center; justify-content: center;">
+            @SbatuffoBlog 2026 - &nbsp;<a href="../index.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;">Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></a>
+        </div>
+    </div>
 </footer>
 
 <!-- MODALE AGGIUNGI PANDASONG -->
@@ -1196,7 +1318,7 @@ footer {
     <div class="cd-shape">
         <div class="cd-hole"></div>
         <div class="modal-content">
-            <h3 id="modal-title" style="font-family: 'Grandstander'; font-size: 1.6rem; margin-top: 0; margin-bottom: 15px; color: #000000;">Nuovo Disco</h3>
+            <h3 id="modal-title" style="font-family: 'Grandstander'; font-size: 1.8rem; margin-top: 0; margin-bottom: 15px; color: #000000; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap;"><span id="modal-title-text">Nuovo Disco</span><button type="button" id="btn-cd-cancel" class="cd-close" aria-label="Chiudi modifica playlist">×</button></h3>
             <div class="form-group"><input id="new-nome" placeholder="Nome Playlist (es. Rock)" required></div>
             <div class="form-group"><input id="new-desc" placeholder="Breve descrizione..." required></div>
             <div class="form-group"><input id="new-link" placeholder="Link web (Spotify / YouTube / Amazon Music)" required></div>
@@ -1205,9 +1327,8 @@ footer {
                 <input id="new-color" type="color" value="#0000ff" style="flex: 0 0 50%; width: 50%; height: 40px; border: 2px solid var(--stroke); border-radius: 8px; padding: 0; cursor: pointer;" />
             </div>
             <div class="modal-btns">
-                <button id="btn-cd-ok" class="btn btn-play" style="background: var(--primary); color: #000000;">Registra ⏺️</button>
+                <button id="btn-cd-ok" class="btn btn-play" style="background: var(--primary); color: #000000;">Salva 💾</button>
                 <button id="btn-cd-delete" class="btn btn-play" style="background:  #260506 ; color: white; display: none;">Elimina 🗑️</button>
-                <button id="btn-cd-cancel" class="btn btn-link" style="background: var(--accent); color: white;">Annulla ✖</button>
             </div>
         </div>
     </div>
@@ -1216,7 +1337,7 @@ footer {
 <div id="modal-concert-overlay" class="overlay">
     <div class="modal-rect">
         <div class="modal-content">
-            <h3 id="modal-concert-title" style="font-family: 'Grandstander'; font-size: 1.8rem; margin-top: 0; margin-bottom: 15px;">Nuovo Concerto</h3>
+            <h3 id="modal-concert-title" class="concert-title" style="font-family: 'Grandstander'; font-size: 1.8rem; margin-top: 0; margin-bottom: 15px;"><span id="modal-concert-title-text">Nuovo Concerto</span><button id="btn-concert-cancel" class="btn btn-link" style="background: var(--accent); color: white; flex: 0 0 auto; width: 2.2em; height: 2.2em; padding: 0; border-radius: 50%; line-height: 1;">×</button></h3>
             <div class="form-group"><input id="concert-nome" placeholder="Artista / Titolo (es. Vasco)" required></div>
             <div class="form-group"><input id="concert-luogo" placeholder="Luogo (es. Trento)" required></div>
             <div class="form-group"><input id="concert-data" placeholder="Data (es. 20 maggio 2022)" required></div>
@@ -1233,7 +1354,6 @@ footer {
             <div class="modal-btns" style="margin-top: 25px;">
                 <button id="btn-concert-ok" class="btn btn-play" style="background: #ffd700; color: #000; border-color: #000;">Salva Concerto 🎸</button>
                 <button id="btn-concert-delete" class="btn btn-play" style="background: #260506 ; color: white; display: none;">Elimina Concerto 🗑️</button>
-                <button id="btn-concert-cancel" class="btn btn-link" style="background: var(--accent); color: white;">Annulla ✖</button>
             </div>
         </div>
     </div>
@@ -1251,6 +1371,32 @@ let editingIndex = -1;
 let editingConcertIndex = -1;
 let tempConcertImages = [];
 let removedConcertPublicIds = [];
+let activeEditModalOverlay = null;
+let editModalHistoryEntryPushed = false;
+
+function openEditModalWithHistory(overlay) {
+    activeEditModalOverlay = overlay;
+    if (!editModalHistoryEntryPushed) {
+        history.pushState({ pandamusicEditModal: true }, "", location.href);
+        editModalHistoryEntryPushed = true;
+    }
+}
+
+function closeEditModalOverlay(overlay, removeHistoryEntry = false) {
+    overlay.style.display = "none";
+    overlay.setAttribute("aria-hidden", "true");
+    if (activeEditModalOverlay === overlay) activeEditModalOverlay = null;
+
+    if (removeHistoryEntry && editModalHistoryEntryPushed) {
+        editModalHistoryEntryPushed = false;
+        history.back();
+    }
+}
+
+window.addEventListener("popstate", () => {
+    editModalHistoryEntryPushed = false;
+    if (activeEditModalOverlay) closeEditModalOverlay(activeEditModalOverlay);
+});
 
 const apiMusicURL = "https://tisbatuffoblog.vercel.app/api/update_musicAPI";
 const apiConcertURL = "https://tisbatuffoblog.vercel.app/api/update_concertAPI";
@@ -1627,6 +1773,7 @@ function openPandaSongEditModal() {
     if (activeSongIndex < 0) return;
     const song = pandaSongsData[activeSongIndex];
     pandaSongEditTitleInput.value = song.title;
+    openEditModalWithHistory(modalPandaSongEditOverlay);
     modalPandaSongEditOverlay.style.display = "flex";
     modalPandaSongEditOverlay.setAttribute("aria-hidden", "false");
     requestAnimationFrame(() => {
@@ -1636,8 +1783,7 @@ function openPandaSongEditModal() {
 }
 
 function closePandaSongEditModal() {
-    modalPandaSongEditOverlay.style.display = "none";
-    modalPandaSongEditOverlay.setAttribute("aria-hidden", "true");
+    closeEditModalOverlay(modalPandaSongEditOverlay, true);
 }
 
 btnSongEdit.addEventListener("click", openPandaSongEditModal);
@@ -1960,7 +2106,7 @@ document.getElementById('concert-photos-input').addEventListener('change', async
 
 document.getElementById("btn-add-concert").onclick = () => {
     editingConcertIndex = -1;
-    document.getElementById("modal-concert-title").innerText = "Nuovo Concerto";
+    document.getElementById("modal-concert-title-text").innerText = "Nuovo Concerto";
     document.getElementById("btn-concert-delete").style.display = "none";
     document.getElementById("concert-nome").value = "";
     document.getElementById("concert-luogo").value = "";
@@ -1975,7 +2121,7 @@ document.getElementById("btn-add-concert").onclick = () => {
 window.openEditConcertModal = function(index) {
     editingConcertIndex = index;
     const c = concertsData[index];
-    document.getElementById("modal-concert-title").innerText = "Modifica Concerto";
+    document.getElementById("modal-concert-title-text").innerText = "Modifica Concerto";
     document.getElementById("btn-concert-delete").style.display = "inline-flex";
     document.getElementById("concert-nome").value = c.title;
     document.getElementById("concert-luogo").value = c.location;
@@ -1986,10 +2132,11 @@ window.openEditConcertModal = function(index) {
         .filter(Boolean);
     removedConcertPublicIds = [];
     renderPhotoEditorGrid();
+    openEditModalWithHistory(modalConcertOverlay);
     modalConcertOverlay.style.display = "flex";
 };
 
-document.getElementById("btn-concert-cancel").onclick = () => { modalConcertOverlay.style.display = "none"; };
+document.getElementById("btn-concert-cancel").onclick = () => closeEditModalOverlay(modalConcertOverlay, true);
 
 document.getElementById("btn-concert-ok").onclick = async () => {
     const title = document.getElementById("concert-nome").value.trim();
@@ -2028,7 +2175,7 @@ document.getElementById("btn-concert-ok").onclick = async () => {
 
         concertsData = Array.isArray(data.concerts) ? data.concerts : concertsData;
         renderConcerts();
-        modalConcertOverlay.style.display = "none";
+        closeEditModalOverlay(modalConcertOverlay, true);
     } catch (err) {
         alert(`Errore durante il salvataggio: ${err.message}`);
     } finally {
@@ -2057,7 +2204,7 @@ document.getElementById("btn-concert-delete").onclick = async () => {
 
         concertsData = Array.isArray(data.concerts) ? data.concerts : concertsData;
         renderConcerts();
-        modalConcertOverlay.style.display = "none";
+        closeEditModalOverlay(modalConcertOverlay, true);
     } catch (err) {
         alert(`Errore durante l'eliminazione: ${err.message}`);
     } finally {
@@ -2209,7 +2356,7 @@ function initSpotifyPlayers(IFrameAPI) {
 const modalCdOverlay = document.getElementById("modal-cd-overlay");
 document.getElementById("btn-add-playlist").onclick = () => {
     editingIndex = -1;
-    document.getElementById("modal-title").innerText = "Nuova Playlist";
+    document.getElementById("modal-title-text").innerText = "Nuova Playlist";
     document.getElementById("btn-cd-delete").style.display = "none";
     ["new-nome", "new-desc", "new-link"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("new-color").value = "#0000ff";
@@ -2218,15 +2365,16 @@ document.getElementById("btn-add-playlist").onclick = () => {
 window.openEditModal = function(index) {
     editingIndex = index;
     const p = playlistsData[index];
-    document.getElementById("modal-title").innerText = "Modifica Playlist";
+    document.getElementById("modal-title-text").innerText = "Modifica Playlist";
     document.getElementById("btn-cd-delete").style.display = "inline-flex";
     document.getElementById("new-nome").value = p.nome;
     document.getElementById("new-desc").value = p.descrizione;
     document.getElementById("new-link").value = p.linkSpotify;
     document.getElementById("new-color").value = p.stile?.color || '#0000ff';
+    openEditModalWithHistory(modalCdOverlay);
     modalCdOverlay.style.display = "flex";
 };
-document.getElementById("btn-cd-cancel").onclick = () => { modalCdOverlay.style.display = "none"; };
+document.getElementById("btn-cd-cancel").onclick = () => closeEditModalOverlay(modalCdOverlay, true);
 document.getElementById("btn-cd-ok").onclick = async () => {
     const nome = document.getElementById("new-nome").value;
     const desc = document.getElementById("new-desc").value;
@@ -2244,7 +2392,7 @@ document.getElementById("btn-cd-ok").onclick = async () => {
         const data = await res.json();
         playlistsData = Array.isArray(data.playlists) ? data.playlists : arrayAggiornato;
         renderPlaylists();
-        modalCdOverlay.style.display = "none";
+        closeEditModalOverlay(modalCdOverlay, true);
     }
 };
 document.getElementById("btn-cd-delete").onclick = async () => {
@@ -2256,7 +2404,7 @@ document.getElementById("btn-cd-delete").onclick = async () => {
         const data = await res.json();
         playlistsData = Array.isArray(data.playlists) ? data.playlists : arrayAggiornato;
         renderPlaylists();
-        modalCdOverlay.style.display = "none";
+        closeEditModalOverlay(modalCdOverlay, true);
     }
 };
 
