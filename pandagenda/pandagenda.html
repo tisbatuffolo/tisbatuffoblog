@@ -273,6 +273,11 @@ td { height: 65px; vertical-align: top; border-radius: 10px; border: 2px solid #
 }
 #btn-confirm { background: var(--primary); color: white; } 
 #btn-export-single { background: var(--accent); color: white; }
+.export-calendar-icon {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.18em;
+}
 
 /* FOOTER */
 footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top: 1px solid #eee; }
@@ -312,7 +317,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
     </table>
   </div>
 
-  <button id="save-github">Esporta la PandAgenda 📅</button>
+  <button id="save-github">Esporta la PandAgenda <svg class="export-calendar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="#fff" stroke="#1a1a1a" stroke-width="2"/><path d="M3 9h18" stroke="#1a1a1a" stroke-width="2"/><path d="M7 2v6M17 2v6" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4H3z" fill="var(--primary)"/><text x="12" y="18.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" font-weight="700" fill="#1a1a1a">20</text></svg></button>
   
   <div class="section-title">Prossime attività</div>
   <div id="act-list"></div>
@@ -362,7 +367,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
         </div>
         <div class="modal-btns">
           <button id="btn-confirm">SALVA 💾</button>
-          <button id="btn-export-single">ESPORTA 📅</button>
+          <button id="btn-export-single">ESPORTA <svg class="export-calendar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="#fff" stroke="#1a1a1a" stroke-width="2"/><path d="M3 9h18" stroke="#1a1a1a" stroke-width="2"/><path d="M7 2v6M17 2v6" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4H3z" fill="var(--primary)"/><text x="12" y="18.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" font-weight="700" fill="#1a1a1a">20</text></svg></button>
         </div>
     </div>
   </div>
@@ -500,7 +505,7 @@ function renderList() {
     }
   }
 
-  if(listItems.length === 0) { list.innerHTML = "<div style='text-align:center; color:#888; padding: 20px;'>Nessun'altra attività nel mese...</div>"; return; }
+  if(listItems.length === 0) { list.innerHTML = "<div style='text-align:center; color:#888; padding: 20px;'>Nessuna prossima attività nel mese </div>"; return; }
   
   listItems.forEach(item => {
     const card = document.createElement("div"); 

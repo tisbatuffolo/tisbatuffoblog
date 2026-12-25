@@ -86,7 +86,7 @@ header {
     font-size: 1.5rem; 
 }
 
-.divider-concerti { 
+.divider-sezioni {
     margin-top: 80px; 
     margin-bottom: 50px; 
 }
@@ -457,6 +457,11 @@ header {
     color: var(--text); 
 }
 
+#btn-song-edit {
+    background: var(--sbatuffo-blue);
+    color: #fff;
+}
+
 .btn-play { 
     background: var(--primary); 
     color: var(--stroke); 
@@ -689,21 +694,26 @@ header {
     color: var(--accent);
 }
 
-.score-note.t1 { left: 12px; top: 3px; }
-.score-note.t2 { left: 30px; top: 3px; }
-.score-note.t3 { left: 48px; top: 3px; }
-.score-note.t4 { left: 30px; top: 17px; }
-.score-note.t5 { left: 30px; top: 31px; }
-.score-note.v1 { left: 90px; top: 3px; }
-.score-note.v2 { left: 108px; top: 17px; }
-.score-note.v3 { left: 126px; top: 31px; }
-.score-note.v4 { left: 144px; top: 17px; }
-.score-note.v5 { left: 162px; top: 3px; }
+.score-note.t1 { left: 12px; top: 17px; }
+.score-note.t2 { left: 30px; top: 17px; }
+.score-note.t3 { left: 48px; top: 17px; }
+.score-note.t4 { left: 30px; top: 31px; }
+.score-note.t5 { left: 30px; top: 45px; }
+.score-note.v1 { left: 90px; top: 17px; }
+.score-note.v2 { left: 108px; top: 31px; }
+.score-note.v3 { left: 126px; top: 45px; }
+.score-note.v4 { left: 144px; top: 31px; }
+.score-note.v5 { left: 162px; top: 17px; }
 .score-note.b1 { left: 220px; top: 3px; }
 .score-note.b2 { left: 220px; top: 17px; }
 .score-note.b3 { left: 220px; top: 31px; }
-.score-note.b4 { left: 238px; top: 10px; }
-.score-note.b5 { left: 238px; top: 24px; }
+.score-note.b4 { left: 220px; top: 45px; }
+.score-note.b5 { left: 238px; top: 3px; }
+.score-note.b6 { left: 256px; top: 10px; }
+.score-note.b7 { left: 238px; top: 17px; }
+.score-note.b8 { left: 238px; top: 31px; }
+.score-note.b9 { left: 256px; top: 38px; }
+.score-note.b10 { left: 238px; top: 45px; }
 
 .score-edit-close {
     position: absolute;
@@ -1199,7 +1209,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
       </button>
   </div>
 
-  <div class="section-divider"></div>
+  <div class="section-divider divider-sezioni"></div>
 
   <div class="section-title">Le nostre playlist 🎵</div>
   
@@ -1211,7 +1221,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
       </button>
   </div>
 
-  <div class="section-divider divider-concerti"></div>
+  <div class="section-divider divider-sezioni"></div>
 
   <div class="section-title">I nostri concerti 🎸</div>
   
@@ -1249,7 +1259,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
                 <input id="pandasong-title-input" placeholder="Titolo canzone (opzionale, usa nome file)">
             </div>
             <div class="modal-btns">
-                <button type="button" id="btn-pandasong-ok" class="btn btn-play">Carica 📤</button>
+                <button type="button" id="btn-pandasong-ok" class="btn btn-play">Salva 📤</button>
                 <button type="button" id="btn-pandasong-cancel" class="btn btn-link" style="background: var(--accent); color: #fff;">Annulla ✖</button>
             </div>
         </div>
@@ -1280,16 +1290,8 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
                 <span class="score-note accent b6">♪</span>
                 <span class="score-note b7">♪</span>
                 <span class="score-note accent b8">♪</span>
-                <span class="score-note h1">♪</span>
-                <span class="score-note accent h2">♪</span>
-                <span class="score-note h3">♪</span>
-                <span class="score-note accent h4">♪</span>
-                <span class="score-note h5">♪</span>
-                <span class="score-note accent h6">♪</span>
-                <span class="score-note h7">♪</span>
-                <span class="score-note accent h8">♪</span>
-                <span class="score-note h9">♪</span>
-                <span class="score-note accent h10">♪</span>
+                <span class="score-note b9">♪</span>
+                <span class="score-note accent b10">♪</span>
             </div>
             <div class="score-edit-heading">
                 <p class="score-edit-kicker">PARTITURA PANDA</p>
@@ -1944,11 +1946,12 @@ const btnPandaSongOk = document.getElementById("btn-pandasong-ok");
 document.getElementById("btn-add-pandasong").addEventListener("click", () => {
     pandaSongFileInput.value = "";
     pandaSongTitleInput.value = "";
+    openEditModalWithHistory(modalPandaSongOverlay);
     modalPandaSongOverlay.style.display = "flex";
 });
 
 document.getElementById("btn-pandasong-cancel").addEventListener("click", () => {
-    modalPandaSongOverlay.style.display = "none";
+    closeEditModalOverlay(modalPandaSongOverlay, true);
 });
 
 function readFileAsDataURL(file) {
@@ -1995,7 +1998,7 @@ btnPandaSongOk.addEventListener("click", async () => {
             await fetchPandaSongs();
         }
         renderPandaSongs();
-        modalPandaSongOverlay.style.display = "none";
+        closeEditModalOverlay(modalPandaSongOverlay, true);
     } catch (err) {
         alert(`Errore durante il caricamento: ${err.message}`);
     } finally {
@@ -2115,6 +2118,7 @@ document.getElementById("btn-add-concert").onclick = () => {
     tempConcertImages = [];
     removedConcertPublicIds = [];
     renderPhotoEditorGrid();
+    openEditModalWithHistory(modalConcertOverlay);
     modalConcertOverlay.style.display = "flex";
 };
 
@@ -2360,6 +2364,7 @@ document.getElementById("btn-add-playlist").onclick = () => {
     document.getElementById("btn-cd-delete").style.display = "none";
     ["new-nome", "new-desc", "new-link"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("new-color").value = "#0000ff";
+    openEditModalWithHistory(modalCdOverlay);
     modalCdOverlay.style.display = "flex";
 };
 window.openEditModal = function(index) {

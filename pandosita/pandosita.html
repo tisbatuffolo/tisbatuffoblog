@@ -1100,16 +1100,32 @@
   }
 
   /* ── Gestione Modale Aggiungi Pandosità ────────────────────────────── */
+  let pandositaHistoryEntryPushed = false;
+
   function apriFormPandosita() {
+    if (!pandositaHistoryEntryPushed) {
+      history.pushState({ pandositaModal: true }, '', location.href);
+      pandositaHistoryEntryPushed = true;
+    }
     document.getElementById('modalPandosita').style.display = 'flex';
   }
   
-  function chiudiFormPandosita() {
+  function chiudiFormPandosita(removeHistoryEntry = true) {
     document.getElementById('modalPandosita').style.display = 'none';
     document.getElementById('formPandosita').reset();
     document.getElementById('loadingPandosita').style.display = 'none';
     document.getElementById('btnSubmitPandosita').style.display = 'block';
+
+    if (removeHistoryEntry && pandositaHistoryEntryPushed) {
+      pandositaHistoryEntryPushed = false;
+      history.back();
+    }
   }
+
+  window.addEventListener('popstate', () => {
+    pandositaHistoryEntryPushed = false;
+    chiudiFormPandosita(false);
+  });
 
   async function inviaPandosita(e) {
       e.preventDefault();
@@ -1235,14 +1251,7 @@
     }
   }, { passive: true });
 
-  document.addEventListener('click', async (e) => {
-    if (window.innerWidth > 850 && !('ontouchstart' in window)) return;
-    if (isShareSwiping) {
-      isShareSwiping = false;
-      return;
-    }
-
-    const target = e.target;
+  function getShareableMediaTarget(target) {
     let mediaTarget = null;
 
     if (target.tagName === 'IMG' || target.tagName === 'VIDEO') {
@@ -1255,7 +1264,12 @@
     if (!mediaTarget) return;
 
     const isShareable = mediaTarget.closest('.sticker-item-phone, .film-frame-gif, .art-frame, .ai-image-wrapper, .cushion, .film-frame');
-    if (!isShareable) return;
+    return isShareable ? mediaTarget : null;
+  }
+
+  async function shareMediaTarget(target) {
+    const mediaTarget = getShareableMediaTarget(target);
+    if (!mediaTarget) return;
 
     let src = mediaTarget.src || mediaTarget.currentSrc;
     if (mediaTarget.tagName === 'VIDEO') {
@@ -1269,26 +1283,73 @@
       const originalFilter = mediaTarget.style.filter || '';
       mediaTarget.style.filter = originalFilter ? originalFilter + ' brightness(0.6)' : 'brightness(0.6)';
       
-      const response = await fetch(src);
+      const response = await fetch(src, { mode: 'cors' });
+      if (!response.ok) throw new Error(`Impossibile scaricare il contenuto (${response.status})`);
       const blob = await response.blob();
-      
-      const filename = decodeURIComponent(src.split('/').pop().split('?')[0]) || 'sbatuffolita';
-      const file = new File([blob], filename, { type: blob.type });
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file]
-        });
-      } else if (navigator.share) {
-        await navigator.share({
-          url: src
-        });
+      const urlExtension = new URL(src).pathname.split('.').pop()?.toLowerCase();
+      const inferredMimeType = urlExtension === 'gif' ? 'image/gif'
+        : urlExtension === 'mp4' ? 'video/mp4'
+        : urlExtension === 'jpg' || urlExtension === 'jpeg' ? 'image/jpeg'
+        : urlExtension === 'png' ? 'image/png'
+        : urlExtension === 'webp' ? 'image/webp'
+        : mediaTarget.tagName === 'VIDEO' ? 'video/mp4'
+        : 'image/jpeg';
+      const mimeType = blob.type || inferredMimeType;
+      const extension = mimeType === 'image/jpeg' ? 'jpg'
+        : mimeType === 'video/mp4' ? 'mp4'
+        : mimeType.split('/')[1] || 'jpg';
+      const urlFilename = decodeURIComponent(new URL(src).pathname.split('/').pop() || '');
+      const baseFilename = urlFilename.replace(/\.[^.]+$/, '') || 'sbatuffolita';
+      const file = new File([blob], `${baseFilename}.${extension}`, { type: mimeType });
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ files: [file] });
+          mediaTarget.style.filter = originalFilter;
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') {
+            mediaTarget.style.filter = originalFilter;
+            return;
+          }
+        }
+      }
+
+      if (mimeType.startsWith('image/') && navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ [mimeType]: blob })]);
+        alert('Immagine copiata negli appunti.');
+      } else {
+        const downloadUrl = URL.createObjectURL(blob);
+        const downloadLink = document.createElement('a');
+        downloadLink.href = downloadUrl;
+        downloadLink.download = file.name;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        URL.revokeObjectURL(downloadUrl);
       }
       mediaTarget.style.filter = originalFilter;
     } catch (err) {
       console.log("Condivisione annullata o errore:", err);
       mediaTarget.style.filter = '';
     }
+  }
+
+  document.addEventListener('click', async (e) => {
+    if (window.innerWidth > 850 && !('ontouchstart' in window)) return;
+    if (isShareSwiping) {
+      isShareSwiping = false;
+      return;
+    }
+    await shareMediaTarget(e.target);
+  });
+
+  document.addEventListener('contextmenu', (e) => {
+    if (window.innerWidth > 850 && !('ontouchstart' in window)) return;
+    if (!getShareableMediaTarget(e.target)) return;
+    e.preventDefault();
+    shareMediaTarget(e.target);
   });
 
   // Avvio Funzioni
