@@ -1,148 +1,284 @@
+import crypto from "crypto";
+import { Redis } from "@upstash/redis";
+
+const REDIS_KEY = "pandaccessori:dati";
+
+let redis;
+
+function getRedis() {
+  if (!redis) {
+    const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (!url || !token) {
+      throw new Error("Configurazione Redis mancante in Vercel.");
+    }
+    redis = new Redis({ url, token });
+  }
+  return redis;
+}
+
+function createEmptyDb() {
+  return {
+    ambienti: {
+      casasbatuffolone: {
+        ambiente: "casasbatuffolone",
+        rooms: {
+          bagno: [],
+          cantina: [],
+          corridoio: [],
+          lettone: [],
+          terrazzo: [],
+          cucina: [],
+          pandabox: [],
+          extra_pandabox: [],
+          salotto: [],
+          mondo: [],
+          extra_mondo: [],
+        },
+      },
+      cameretta: { ambiente: "cameretta", items: [] },
+      gazy: { ambiente: "gazy", items: [] },
+      konad: { ambiente: "konad", items: [] },
+      progetto: { ambiente: "progetto", items: [] },
+    },
+  };
+}
+
+function normalizeDb(raw) {
+  const base = createEmptyDb();
+  if (!raw || typeof raw !== "object") return base;
+
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return base;
+    }
+  }
+
+  const srcAmbienti = parsed.ambienti && typeof parsed.ambienti === "object" ? parsed.ambienti : parsed;
+  const casaSrc = srcAmbienti.casasbatuffolone || {};
+  const roomsSrc = casaSrc.rooms || {};
+
+  for (const roomKey of Object.keys(base.ambienti.casasbatuffolone.rooms)) {
+    base.ambienti.casasbatuffolone.rooms[roomKey] = Array.isArray(roomsSrc[roomKey])
+      ? roomsSrc[roomKey]
+      : [];
+  }
+
+  for (const envKey of ["cameretta", "gazy", "konad", "progetto"]) {
+    const envObj = srcAmbienti[envKey] || {};
+    base.ambienti[envKey].items = Array.isArray(envObj.items) ? envObj.items : [];
+  }
+
+  return base;
+}
+
+function resolveTarget(db, ambiente, stanza) {
+  const env = ambiente === "casa" ? "casasbatuffolone" : ambiente;
+  if (env === "casasbatuffolone") {
+    const room = stanza || "salotto";
+    return { ambiente: env, stanza: room, list: db.ambienti.casasbatuffolone.rooms[room] };
+  }
+  return { ambiente: env, stanza: null, list: db.ambienti[env]?.items };
+}
+
+function parseLocationFromPath(dir, arrayName) {
+  let env = null;
+  let room = null;
+
+  if (typeof dir === "string" && dir) {
+    if (dir.includes("casasbatuffolone")) {
+      env = "casasbatuffolone";
+      if (dir.includes("extra_pandabox")) room = "extra_pandabox";
+      else if (dir.includes("extra_mondo")) room = "extra_mondo";
+      else if (dir.includes("pandabox")) room = "pandabox";
+      else if (dir.includes("mondo")) room = "mondo";
+      else {
+        const m = dir.match(/casasbatuffolone\/([^/]+)/);
+        room = m ? m[1] : "salotto";
+      }
+    } else {
+      env = dir.replace(/^.*img\//, "").split("/")[0] || null;
+    }
+  }
+
+  if (!env && typeof arrayName === "string" && arrayName.startsWith("dati_")) {
+    const key = arrayName.replace(/^dati_/, "");
+    if (key in createEmptyDb().ambienti.casasbatuffolone.rooms) {
+      env = "casasbatuffolone";
+      room = key;
+    } else if (key in createEmptyDb().ambienti) {
+      env = key;
+    }
+  }
+
+  return { ambiente: env, stanza: room };
+}
+
+async function deleteFromCloudinary(publicId) {
+  if (!publicId) return;
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || "qq5jzhsp";
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!apiKey || !apiSecret) return;
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signaturePayload = `invalidate=true&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
+  const signature = crypto.createHash("sha1").update(signaturePayload).digest("hex");
+
+  await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      public_id: publicId,
+      invalidate: "true",
+      api_key: apiKey,
+      timestamp,
+      signature,
+    }),
+  });
+}
+
+function findAndRemoveItem(db, { id, publicId, titolo, ambiente, stanza }) {
+  const candidates = [];
+
+  if (ambiente) {
+    const t = resolveTarget(db, ambiente, stanza);
+    if (Array.isArray(t.list)) candidates.push({ list: t.list, ambiente: t.ambiente, stanza: t.stanza });
+  } else {
+    for (const [roomKey, list] of Object.entries(db.ambienti.casasbatuffolone.rooms)) {
+      candidates.push({ list, ambiente: "casasbatuffolone", stanza: roomKey });
+    }
+    for (const envKey of ["cameretta", "gazy", "konad", "progetto"]) {
+      candidates.push({ list: db.ambienti[envKey].items, ambiente: envKey, stanza: null });
+    }
+  }
+
+  for (const c of candidates) {
+    const idx = c.list.findIndex((item) => {
+      if (id && item.id === id) return true;
+      if (publicId && item.immagine?.publicId === publicId) return true;
+      if (titolo && item.titolo === titolo) return true;
+      return false;
+    });
+    if (idx !== -1) {
+      const [removed] = c.list.splice(idx, 1);
+      return { removed, from: c };
+    }
+  }
+
+  return null;
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") return res.status(200).end();
-  if (req.method !== "POST") return res.status(405).json({ message: "Metodo non consentito" });
 
   try {
-    const { 
-        action = "update",
-        oldTitolo, oldImmagine, oldTargetDir, oldJsFilePath, oldArrayName, 
-        newTitolo, newTargetDir, newJsFilePath, newArrayName, pandaforma 
-    } = req.body;
+    const client = getRedis();
 
-    const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-    const REPO_OWNER = "tisbatuffolo";
-    const REPO_NAME = "tisbatuffoblog";
-    
-    const headers = {
-        Authorization: `token ${GITHUB_TOKEN}`,
-        "Content-Type": "application/json",
-        Accept: "application/vnd.github+json"
-    };
-
-    const cOldDir = oldTargetDir.startsWith("pandaccessori/") ? oldTargetDir : `pandaccessori/${oldTargetDir}`;
-    const cOldJs = oldJsFilePath.startsWith("pandaccessori/") ? oldJsFilePath : `pandaccessori/${oldJsFilePath}`;
-    const oldImgFullPath = `${cOldDir}/${oldImmagine}`;
-
-    // Funzione helper JS File Array Parsing
-    async function processJsFile(filePath, arrayName, arrayAction) {
-        const getRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}`, { headers });
-        let decoded = `const ${arrayName} = [];\n`; let sha = null;
-        
-        if (getRes.ok) {
-            const data = await getRes.json();
-            sha = data.sha;
-            decoded = Buffer.from(data.content, 'base64').toString('utf8');
-        }
-
-        const arrayRegex = new RegExp(`(const\\s+${arrayName}\\s*=\\s*)(\\[[\\s\\S]*?\\])(\\s*;)`);
-        const match = decoded.match(arrayRegex);
-        if (!match) throw new Error(`Array ${arrayName} non trovato in ${filePath}`);
-
-        let arr = new Function(`return ${match[2]}`)();
-        
-        // Applica l'azione (rimuovi il vecchio, aggiorna, o aggiungi il nuovo)
-        arr = arrayAction(arr);
-
-        const newStr = JSON.stringify(arr, null, 4);
-        decoded = decoded.replace(arrayRegex, `$1${newStr}$3`);
-
-        const bodyData = { message: `Aggiornato DB Pandaccessori via API`, content: Buffer.from(decoded).toString("base64") };
-        if (sha) bodyData.sha = sha;
-
-        const putRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}`, { method: "PUT", headers, body: JSON.stringify(bodyData) });
-        if (!putRes.ok) throw new Error(`Errore aggiornamento file JS: ${filePath}`);
+    if (req.method === "GET") {
+      const db = normalizeDb(await client.get(REDIS_KEY));
+      return res.status(200).json({ ambienti: db.ambienti });
     }
 
-    // ==========================================
-    // LOGICA DI ELIMINAZIONE (DELETE)
-    // ==========================================
+    if (req.method !== "POST") {
+      return res.status(405).json({ message: "Metodo non consentito" });
+    }
+
+    const body = req.body || {};
+    const action = body.action || "update";
+    const db = normalizeDb(await client.get(REDIS_KEY));
+
     if (action === "delete") {
-        
-        // 1. Cerca ed elimina l'immagine da GitHub
-        const oldImgRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${oldImgFullPath}`, { headers });
-        if (oldImgRes.ok) {
-            const oldImgData = await oldImgRes.json();
-            await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${oldImgFullPath}`, {
-                method: "DELETE", headers,
-                body: JSON.stringify({ message: `Rimossa immagine (eliminazione): ${oldImmagine}`, sha: oldImgData.sha })
-            });
-        }
+      const oldLoc = parseLocationFromPath(body.oldTargetDir, body.oldArrayName);
+      const found = findAndRemoveItem(db, {
+        id: body.id,
+        publicId: body.oldPublicId || body.immagine?.publicId,
+        titolo: body.oldTitolo,
+        ambiente: body.oldAmbiente || oldLoc.ambiente,
+        stanza: body.oldStanza || oldLoc.stanza,
+      });
 
-        // 2. Rimuovi l'oggetto dall'array JS
-        await processJsFile(cOldJs, oldArrayName, (arr) => {
-            return arr.filter(i => i.immagine !== oldImmagine);
-        });
+      if (!found) {
+        return res.status(404).json({ message: "Pandaccessorio non trovato in Redis." });
+      }
 
-        return res.status(200).json({ message: "Pandaccessorio eliminato con successo!" });
+      const publicId = found.removed?.immagine?.publicId || body.oldPublicId;
+      await deleteFromCloudinary(publicId);
+      await client.set(REDIS_KEY, db);
+
+      return res.status(200).json({
+        message: "Pandaccessorio eliminato con successo!",
+        ambienti: db.ambienti,
+      });
     }
 
-    // ==========================================
-    // LOGICA DI MODIFICA (UPDATE)
-    // ==========================================
     if (action === "update") {
-        const cNewDir = newTargetDir.startsWith("pandaccessori/") ? newTargetDir : `pandaccessori/${newTargetDir}`;
-        const cNewJs = newJsFilePath.startsWith("pandaccessori/") ? newJsFilePath : `pandaccessori/${newJsFilePath}`;
-        const newFileNameClean = newTitolo.replace(/[^a-zA-Z0-9 \-_]/g, '').trim() + '.jpg';
-        const newImgFullPath = `${cNewDir}/${newFileNameClean}`;
+      const oldLoc = parseLocationFromPath(body.oldTargetDir, body.oldArrayName);
+      const newLoc = parseLocationFromPath(body.newTargetDir, body.newArrayName);
 
-        // STEP 1: GESTIONE IMMAGINE (Sposta/Rinomina)
-        if (oldImgFullPath !== newImgFullPath) {
-            // Scarica la vecchia img
-            const oldImgRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${oldImgFullPath}`, { headers });
-            if (!oldImgRes.ok) throw new Error("Impossibile trovare l'immagine originale per lo spostamento.");
-            const oldImgData = await oldImgRes.json();
-            
-            // Carica la nuova img
-            const putImgRes = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${newImgFullPath}`, {
-                method: "PUT", headers,
-                body: JSON.stringify({ message: `Spostato/Rinominato Pandaccessorio in: ${newTitolo}`, content: oldImgData.content })
-            });
-            if (!putImgRes.ok) throw new Error("Errore durante il caricamento della nuova immagine.");
+      const found = findAndRemoveItem(db, {
+        id: body.id,
+        publicId: body.oldPublicId || body.immagine?.publicId,
+        titolo: body.oldTitolo,
+        ambiente: body.oldAmbiente || oldLoc.ambiente,
+        stanza: body.oldStanza || oldLoc.stanza,
+      });
 
-            // Elimina la vecchia img
-            await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${oldImgFullPath}`, {
-                method: "DELETE", headers,
-                body: JSON.stringify({ message: `Rimossa immagine vecchia per: ${oldTitolo}`, sha: oldImgData.sha })
-            });
-        }
+      if (!found) {
+        return res.status(404).json({ message: "Pandaccessorio da aggiornare non trovato." });
+      }
 
-        // STEP 2: AGGIORNAMENTO FILE DATA JS
-        if (cOldJs === cNewJs) {
-            // Stessa cartella (Solo rinominato)
-            await processJsFile(cOldJs, oldArrayName, (arr) => {
-                const idx = arr.findIndex(i => i.immagine === oldImmagine);
-                if (idx !== -1) {
-                    arr[idx].titolo = newTitolo;
-                    arr[idx].immagine = newFileNameClean;
-                    arr[idx].pandaforma = pandaforma !== undefined ? pandaforma : false;
-                }
-                return arr;
-            });
-        } else {
-            // Cartella diversa (Spostato)
-            // 1. Rimuovi dal vecchio array
-            await processJsFile(cOldJs, oldArrayName, (arr) => {
-                return arr.filter(i => i.immagine !== oldImmagine);
-            });
-            
-            // 2. Aggiungi al nuovo array
-            await processJsFile(cNewJs, newArrayName, (arr) => {
-                arr.push({ 
-                    titolo: newTitolo, 
-                    immagine: newFileNameClean, 
-                    pandaforma: pandaforma !== undefined ? pandaforma : false 
-                });
-                return arr;
-            });
-        }
+      const targetEnv = body.newAmbiente || newLoc.ambiente || found.from.ambiente;
+      const targetRoom =
+        targetEnv === "casasbatuffolone"
+          ? body.newStanza ?? newLoc.stanza ?? found.from.stanza ?? "salotto"
+          : null;
 
-        return res.status(200).json({ message: "Pandaccessorio aggiornato con successo!" });
+      const target = resolveTarget(db, targetEnv, targetRoom);
+      if (!Array.isArray(target.list)) {
+        return res.status(400).json({ message: "Destinazione non valida." });
+      }
+
+      const nextTitle = (body.newTitolo || found.removed.titolo || "").trim();
+      const updatedItem = {
+        ...found.removed,
+        titolo: nextTitle,
+        ambiente: target.ambiente,
+        stanza: target.stanza,
+        isExtra: target.stanza === "extra_pandabox" || target.stanza === "extra_mondo",
+        extraGroup:
+          target.stanza === "pandabox" || target.stanza === "extra_pandabox"
+            ? "pandabox"
+            : target.stanza === "mondo" || target.stanza === "extra_mondo"
+              ? "mondo"
+              : null,
+        pandaforma: body.pandaforma !== undefined ? Boolean(body.pandaforma) : Boolean(found.removed.pandaforma),
+        immagine: {
+          ...(found.removed.immagine || {}),
+          fileNameOriginale: nextTitle
+            ? `${nextTitle}.${(found.removed.immagine?.url || "").split(".").pop() || "jpg"}`
+            : found.removed.immagine?.fileNameOriginale,
+        },
+      };
+
+      target.list.push(updatedItem);
+      await client.set(REDIS_KEY, db);
+
+      return res.status(200).json({
+        message: "Pandaccessorio aggiornato con successo!",
+        item: updatedItem,
+        ambienti: db.ambienti,
+      });
     }
 
+    return res.status(400).json({ message: "Azione non valida" });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: error.message });

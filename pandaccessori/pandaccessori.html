@@ -160,24 +160,19 @@ header { background: #fff; padding: 25px 10px 10px; text-align: center; position
 .edit-btn { position: absolute; top: -15px; left: -15px; background: var(--sbatuffo-blue); color: #fff; border: 4px solid var(--cartoon-border); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; font-weight: 900; display:flex; align-items:center; justify-content:center; transition: transform 0.2s; }
 .edit-btn:hover { transform: scale(1.1); }
 
-/* Pulsante speciale editing per IMMAGINI EXTRA (Matita su cerchio grigio) */
 .edit-btn-extra { position: absolute; top: -15px; left: -15px; background: #4a4a4a; color: #fff; border: 4px solid #000000; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px; font-weight: 900; display:none; align-items:center; justify-content:center; transition: transform 0.2s; z-index: 101; line-height: 1; }
 .edit-btn-extra:hover { transform: scale(1.1); }
 
-/* --- EDIT CONTROLS IN MODAL --- */
 .m-edit-area { display: none; margin-top: 15px; background: #f1f2f6; border: 3px dashed #ccc; padding: 15px; border-radius: 20px; }
 .m-edit-area input, .m-edit-area select { width: 100%; margin-bottom: 10px; padding: 8px; border: 2px solid var(--cartoon-border); border-radius: 10px; font-family: 'Fredoka', sans-serif; text-align: center; font-size: 0.95rem; }
 
-/* Bottoni di modifica/eliminazione */
 .edit-actions { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: nowrap; }
 .edit-actions button { flex: 1; background: var(--primary); color: #fff; font-family: 'Grandstander'; font-weight: 900; font-size: 1.1rem; border: 3px solid var(--cartoon-border); border-radius: 12px; padding: 8px 10px; cursor: pointer; box-shadow: 2px 2px 0px var(--cartoon-border); transition: transform 0.1s, box-shadow 0.1s; }
 .edit-actions button:hover { transform: translateY(-2px); box-shadow: 4px 4px 0px var(--cartoon-border); }
 .edit-actions .btn-delete { background: #222; border-color: #000; box-shadow: 2px 2px 0px #000; }
 .edit-actions .btn-delete:hover { background: #000; box-shadow: 4px 4px 0px #000; }
 
-/* ============================================== */
 /* --- DESIGN PANDA FORM --- */
-/* ============================================== */
 .panda-wrapper { position: relative; max-width: 500px; margin: 120px auto 60px; z-index: 5; width: 95%; }
 .panda-head { position: absolute; top: -105px; left: 50%; transform: translateX(-50%); width: 180px; height: 140px; background: #fff; border: 6px solid var(--cartoon-border); border-radius: 70px 70px 60px 60px; z-index: 10; box-shadow: inset 0 -5px 0 rgba(0,0,0,0.05); }
 .panda-ear { position: absolute; width: 50px; height: 50px; background: #1c1c1c; border: 5px solid var(--cartoon-border); border-radius: 50%; top: -12px; z-index: -1; }
@@ -308,12 +303,12 @@ footer { padding: 40px 10px; text-align: center; font-family: 'Grandstander'; fo
     <div class="special-boxes-wrapper">
         <div class="special-box border-blue" onclick="openSpecialModal('pandabox')">
             <h3>Cosa c'è nella<br>PandaBox?</h3>
-            <img src="img/casasbatuffolone/pandabox-copertina.png" alt="PandaBox Copertina">
+            <img src="img/pandabox-copertina.png" alt="PandaBox Copertina">
         </div>
 
         <div class="special-box border-red" onclick="openSpecialModal('mondo')">
             <h3>Cosa c'è nel<br>Mondo?</h3>
-            <img src="img/casasbatuffolone/mondo-copertina.png" alt="Mondo Copertina">
+            <img src="img/mondo-copertina.png" alt="Mondo Copertina">
         </div>
     </div>
 </div>
@@ -386,9 +381,9 @@ footer { padding: 40px 10px; text-align: center; font-family: 'Grandstander'; fo
                 <select id="add-stanza">
                     <option value="">-- Scegli Luogo --</option>
                     <option value="salotto">Salotto</option>
-                    <option value="salotto-mondo">Salotto-Mondo</option>
+                    <option value="mondo">Salotto-Mondo</option>
                     <option value="cucina">Cucina</option>
-                    <option value="cucina-pandabox">Cucina-Pandabox</option>
+                    <option value="pandabox">Cucina-Pandabox</option>
                     <option value="corridoio">Corridoio</option>
                     <option value="terrazzo">Terrazzo</option>
                     <option value="lettone">Lettone</option>
@@ -459,9 +454,9 @@ footer { padding: 40px 10px; text-align: center; font-family: 'Grandstander'; fo
             
             <select id="edit-stanza" style="display: none;">
                 <option value="salotto">Salotto</option>
-                <option value="salotto-mondo">Salotto-Mondo</option>
+                <option value="mondo">Salotto-Mondo</option>
                 <option value="cucina">Cucina</option>
-                <option value="cucina-pandabox">Cucina-Pandabox</option>
+                <option value="pandabox">Cucina-Pandabox</option>
                 <option value="corridoio">Corridoio</option>
                 <option value="terrazzo">Terrazzo</option>
                 <option value="lettone">Lettone</option>
@@ -509,34 +504,22 @@ footer { padding: 40px 10px; text-align: center; font-family: 'Grandstander'; fo
 </div>
 
 <script>
-const jsFilesToLoad = [
-    "img/cameretta/dati_cameretta.js", "img/gazy/dati_gazy.js", "img/konad/dati_konad.js", "img/progetto/dati_progetto.js",
-    "img/casasbatuffolone/bagno/dati_bagno.js", "img/casasbatuffolone/cantina/dati_cantina.js", "img/casasbatuffolone/corridoio/dati_corridoio.js",
-    "img/casasbatuffolone/cucina/dati_cucina.js", "img/casasbatuffolone/lettone/dati_lettone.js", "img/casasbatuffolone/salotto/dati_salotto.js",
-    "img/casasbatuffolone/terrazzo/dati_terrazzo.js", "img/casasbatuffolone/salotto/mondo/dati_mondo.js", "img/casasbatuffolone/cucina/pandabox/dati_pandabox.js",
-    "img/casasbatuffolone/cucina/pandabox/extra_pandabox/dati_extra_pandabox.js", "img/casasbatuffolone/salotto/mondo/extra_mondo/dati_extra_mondo.js"
-];
+const API_BASE = "https://tisbatuffoblog.vercel.app/api";
+const API_GET_UPDATE = `${API_BASE}/update_pandaccessorioAPI`;
+const API_ADD = `${API_BASE}/add_pandaccessorioAPI`;
+const API_EXTRA = `${API_BASE}/edit_extrapandaccessorioAPI`;
 
 const roomColors = {
     'terrazzo': '#ffe0b2', 'salotto': '#fff9c4', 'cucina': '#c8e6c9',
     'corridoio': '#ffb3ba', 'bagno': '#b2ebf2', 'lettone': '#e1bee7', 'cantina': '#cfd8dc'
 };
 
-function formatData(arr, path, room = null, cat = "", displayTitle = null, rawArrayName = "") {
-    if (!arr) return [];
-    return arr.map(i => ({
-        ...i, 
-        imgSrc: path + i.immagine,
-        targetDir: path.replace(/\/$/, ""), 
-        jsFilePath: path + "dati_" + rawArrayName + ".js",
-        arrayName: "dati_" + rawArrayName,
-        room, 
-        category: cat, 
-        displayTitle,
-        pandaforma: i.pandaforma !== undefined ? i.pandaforma : false
-    }));
-}
+const roomOrderCasa = [
+    'terrazzo', 'salotto', 'mondo', 'cucina', 'pandabox',
+    'bagno', 'lettone', 'cantina', 'corridoio'
+];
 
+let rawAmbienti = null;
 let DB = {};
 let specialDB = {};
 let activeSet = [];
@@ -544,78 +527,122 @@ let activeIdx = 0;
 let isSpecialMode = false;
 let currentSpecialType = "";
 
-function loadDynamicScripts() {
-    const timestamp = new Date().getTime(); 
-    return Promise.all(jsFilesToLoad.map(src => new Promise(resolve => {
-        const script = document.createElement('script');
-        script.src = `${src}?v=${timestamp}`;
-        script.onload = resolve; script.onerror = resolve; 
-        document.body.appendChild(script);
-    })));
+function normalizeItem(item, fallbackEnv, fallbackRoom = null, isExtra = false) {
+    const ambiente = item.ambiente || fallbackEnv;
+    const stanza = ambiente === "casasbatuffolone" ? (item.stanza || fallbackRoom || "salotto") : null;
+    const imgObj = typeof item.immagine === "object" && item.immagine !== null ? item.immagine : {};
+    const imgSrc = imgObj.url || (typeof item.immagine === "string" ? item.immagine : "");
+
+    let room = null;
+    let displayTitle = null;
+    if (ambiente === "casasbatuffolone") {
+        if (stanza === "mondo" || stanza === "extra_mondo") {
+            room = "salotto";
+            displayTitle = stanza === "extra_mondo" ? "Mondo" : "Salotto - Mondo";
+        } else if (stanza === "pandabox" || stanza === "extra_pandabox") {
+            room = "cucina";
+            displayTitle = stanza === "extra_pandabox" ? "PandaBox" : "Cucina - PandaBox";
+        } else {
+            room = stanza;
+        }
+    }
+
+    return {
+        ...item,
+        id: item.id || `${ambiente}_${stanza || "item"}_${Math.random().toString(36).slice(2, 8)}`,
+        ambiente,
+        stanza,
+        isExtra: Boolean(item.isExtra ?? isExtra),
+        extraGroup: item.extraGroup ?? (stanza?.includes("pandabox") ? "pandabox" : stanza?.includes("mondo") ? "mondo" : null),
+        arrayName: stanza ? `dati_${stanza}` : `dati_${ambiente}`,
+        imgSrc,
+        publicId: imgObj.publicId || "",
+        fileNameOriginale: imgObj.fileNameOriginale || "",
+        room,
+        category: ambiente === "casasbatuffolone" ? "Casa Sbatuffolone" : ambiente.charAt(0).toUpperCase() + ambiente.slice(1),
+        displayTitle,
+        pandaforma: item.pandaforma !== undefined ? item.pandaforma : false
+    };
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function buildDatabasesFromAmbienti(ambienti) {
+    rawAmbienti = ambienti || {};
+    const rooms = rawAmbienti.casasbatuffolone?.rooms || {};
+
+    const casaItems = [];
+    for (const roomKey of roomOrderCasa) {
+        const arr = Array.isArray(rooms[roomKey]) ? rooms[roomKey] : [];
+        for (const it of arr) {
+            casaItems.push(normalizeItem(it, "casasbatuffolone", roomKey, false));
+        }
+    }
+
+    const getEnvItems = (envKey) =>
+        (Array.isArray(rawAmbienti[envKey]?.items) ? rawAmbienti[envKey].items : [])
+            .map(it => normalizeItem(it, envKey, null, false));
+
+    DB = {
+        casa: casaItems,
+        progetto: getEnvItems("progetto"),
+        konad: getEnvItems("konad"),
+        cameretta: getEnvItems("cameretta"),
+        gazy: getEnvItems("gazy")
+    };
+
+    specialDB = {
+        pandabox: [
+            ...(Array.isArray(rooms.pandabox) ? rooms.pandabox : []).map(it => normalizeItem(it, "casasbatuffolone", "pandabox", false)),
+            ...(Array.isArray(rooms.extra_pandabox) ? rooms.extra_pandabox : []).map(it => normalizeItem(it, "casasbatuffolone", "extra_pandabox", true))
+        ],
+        mondo: [
+            ...(Array.isArray(rooms.mondo) ? rooms.mondo : []).map(it => normalizeItem(it, "casasbatuffolone", "mondo", false)),
+            ...(Array.isArray(rooms.extra_mondo) ? rooms.extra_mondo : []).map(it => normalizeItem(it, "casasbatuffolone", "extra_mondo", true))
+        ]
+    };
+}
+
+async function fetchPandaccessori() {
+    const res = await fetch(`${API_GET_UPDATE}?t=${Date.now()}`, { method: "GET", cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return data?.ambienti || data;
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('total-banner').innerHTML = "Calcolo Pandaccessori... 🐼";
-    loadDynamicScripts().then(() => {
-        const getExtraPanda = () => typeof dati_extra_pandabox !== 'undefined' ? dati_extra_pandabox : [];
-        const getExtraMondo = () => typeof dati_extra_mondo !== 'undefined' ? dati_extra_mondo : [];
-
-        DB = {
-            casa: [
-                ...formatData(typeof dati_terrazzo !== 'undefined' ? dati_terrazzo : [], 'img/casasbatuffolone/terrazzo/', 'terrazzo', 'Casa Sbatuffolone', null, 'terrazzo'),
-                ...formatData(typeof dati_salotto !== 'undefined' ? dati_salotto : [], 'img/casasbatuffolone/salotto/', 'salotto', 'Casa Sbatuffolone', null, 'salotto'),
-                ...formatData(typeof dati_mondo !== 'undefined' ? dati_mondo : [], 'img/casasbatuffolone/salotto/mondo/', 'salotto', 'Casa Sbatuffolone', 'Salotto - Mondo', 'mondo'),
-                ...formatData(typeof dati_cucina !== 'undefined' ? dati_cucina : [], 'img/casasbatuffolone/cucina/', 'cucina', 'Casa Sbatuffolone', null, 'cucina'),
-                ...formatData(typeof dati_pandabox !== 'undefined' ? dati_pandabox : [], 'img/casasbatuffolone/cucina/pandabox/', 'cucina', 'Casa Sbatuffolone', 'Cucina - PandaBox', 'pandabox'),
-                ...formatData(typeof dati_bagno !== 'undefined' ? dati_bagno : [], 'img/casasbatuffolone/bagno/', 'bagno', 'Casa Sbatuffolone', null, 'bagno'),
-                ...formatData(typeof dati_lettone !== 'undefined' ? dati_lettone : [], 'img/casasbatuffolone/lettone/', 'lettone', 'Casa Sbatuffolone', null, 'lettone'),
-                ...formatData(typeof dati_cantina !== 'undefined' ? dati_cantina : [], 'img/casasbatuffolone/cantina/', 'cantina', 'Casa Sbatuffolone', null, 'cantina'),
-                ...formatData(typeof dati_corridoio !== 'undefined' ? dati_corridoio : [], 'img/casasbatuffolone/corridoio/', 'corridoio', 'Casa Sbatuffolone', null, 'corridoio')
-            ],
-            progetto: formatData(typeof dati_progetto !== 'undefined' ? dati_progetto : [], 'img/progetto/', null, 'Progetto', null, 'progetto'),
-            konad: formatData(typeof dati_konad !== 'undefined' ? dati_konad : [], 'img/konad/', null, 'Konad', null, 'konad'),
-            cameretta: formatData(typeof dati_cameretta !== 'undefined' ? dati_cameretta : [], 'img/cameretta/', null, 'Cameretta', null, 'cameretta'),
-            gazy: formatData(typeof dati_gazy !== 'undefined' ? dati_gazy : [], 'img/gazy/', null, 'Gazy', null, 'gazy')
-        };
-
-        specialDB = {
-            pandabox: [
-                ...formatData(typeof dati_pandabox !== 'undefined' ? dati_pandabox : [], 'img/casasbatuffolone/cucina/pandabox/', 'cucina', 'Casa Sbatuffolone', 'Cucina - PandaBox', 'pandabox'),
-                ...formatData(getExtraPanda(), 'img/casasbatuffolone/cucina/pandabox/extra_pandabox/', 'cucina', 'Casa Sbatuffolone', 'PandaBox', 'extra_pandabox')
-            ],
-            mondo: [
-                ...formatData(typeof dati_mondo !== 'undefined' ? dati_mondo : [], 'img/casasbatuffolone/salotto/mondo/', 'salotto', 'Casa Sbatuffolone', 'Salotto - Mondo', 'mondo'),
-                ...formatData(getExtraMondo(), 'img/casasbatuffolone/salotto/mondo/extra_mondo/', 'salotto', 'Casa Sbatuffolone', 'Mondo', 'extra_mondo')
-            ]
-        };
-        initApp();
-        setupModalSwipe();
-    });
+    try {
+        const ambienti = await fetchPandaccessori();
+        buildDatabasesFromAmbienti(ambienti);
+    } catch (err) {
+        console.warn("Impossibile leggere pandaccessori:dati da Redis, fallback vuoto:", err);
+        buildDatabasesFromAmbienti({});
+    }
+    initApp();
+    setupModalSwipe();
 });
 
 function clearUI() {
-    for(let k in DB) {
+    for (let k in DB) {
         const g = document.getElementById(`grid-${k}`);
-        if(g) g.innerHTML = '';
+        if (g) g.innerHTML = '';
     }
     const plani = document.getElementById('plani-casa');
     if (plani) {
-        const dots = plani.querySelectorAll('.item-dot');
-        dots.forEach(d => d.remove());
+        plani.querySelectorAll('.item-dot').forEach(d => d.remove());
     }
 }
 
 function initApp() {
     let total = 0;
     let kCount = 0;
-    for(let k in DB) {
+    for (let k in DB) {
         total += DB[k].length;
-        let ambientPandaCount = DB[k].filter(it => (it.pandaforma === true || it.pandaforma === 'si' || it.pandaforma === 'vero')).length;
+        const ambientPandaCount = DB[k].filter(it => (it.pandaforma === true || it.pandaforma === 'si' || it.pandaforma === 'vero')).length;
         kCount += ambientPandaCount;
         
-        if(document.getElementById(`c-${k}`)) document.getElementById(`c-${k}`).innerText = DB[k].length;
-        if(document.getElementById(`sub-${k}`)) {
-            let nomeAmbiente = k === 'casa' ? 'Casa Sbatuffolone' : k.charAt(0).toUpperCase() + k.slice(1);
+        if (document.getElementById(`c-${k}`)) document.getElementById(`c-${k}`).innerText = DB[k].length;
+        if (document.getElementById(`sub-${k}`)) {
+            const nomeAmbiente = k === 'casa' ? 'Casa Sbatuffolone' : k.charAt(0).toUpperCase() + k.slice(1);
             document.getElementById(`sub-${k}`).innerText = `In ${nomeAmbiente} ci sono ${DB[k].length} pandaccessori di cui ${ambientPandaCount} a forma panda!`;
         }
         renderGrid(k, DB[k]);
@@ -626,14 +653,14 @@ function initApp() {
     Object.keys(roomColors).forEach(r => {
         const count = DB.casa.filter(i => i.room === r).length;
         const el = document.querySelector(`#p-${r} span`);
-        if(el) el.innerText = `${count} Pandaccessori`;
+        if (el) el.innerText = `${count} Pandaccessori`;
     });
     renderPlani('plani-casa', DB.casa);
 }
 
 function renderGrid(k, items) {
     const g = document.getElementById(`grid-${k}`);
-    if(!g) return;
+    if (!g) return;
     items.forEach((it, idx) => {
         const d = document.createElement('div'); d.className = 'card-mini';
         if (it.room) { d.setAttribute('data-room', it.room); d.style.backgroundColor = roomColors[it.room]; }
@@ -642,7 +669,7 @@ function renderGrid(k, items) {
         const isPandaForm = (it.pandaforma === true || it.pandaforma === 'si' || it.pandaforma === 'vero');
         const pandaBadge = isPandaForm ? '<div class="card-panda-badge">🐼</div>' : '';
         
-        d.innerHTML = `<div class="card-image">${pandaBadge}<img src="${it.imgSrc}"></div><div class="card-title">${it.titolo || it.foro}</div>`;
+        d.innerHTML = `<div class="card-image">${pandaBadge}<img src="${it.imgSrc}" alt="${it.titolo}" loading="lazy"></div><div class="card-title">${it.titolo}</div>`;
         g.appendChild(d);
     });
 }
@@ -650,8 +677,8 @@ function renderGrid(k, items) {
 function renderPlani(id, items) {
     const box = document.getElementById(id);
     const groups = {};
-    items.forEach(it => { if(it.posX) { const p = `${it.posX}_${it.posY}`; if(!groups[p]) groups[p] = []; groups[p].push(it); }});
-    for(let p in groups) {
+    items.forEach(it => { if (it.posX) { const p = `${it.posX}_${it.posY}`; if (!groups[p]) groups[p] = []; groups[p].push(it); }});
+    for (let p in groups) {
         const arr = groups[p];
         const dot = document.createElement('div'); dot.className = 'item-dot';
         dot.style.left = arr[0].posX + '%'; dot.style.top = arr[0].posY + '%';
@@ -664,8 +691,7 @@ function renderPlani(id, items) {
 function openSpecialModal(type) { 
     isSpecialMode = true;
     currentSpecialType = type;
-    if (specialDB[type] && specialDB[type].length > 0) openModal(specialDB[type], 0); 
-    else openModal([], 0); 
+    openModal(specialDB[type] || [], 0);
 }
 
 function openModal(set, idx) {
@@ -684,7 +710,7 @@ function nav(d) {
     document.getElementById('m-edit-area').style.display = 'none';
     document.getElementById('m-extra-edit-area').style.display = 'none';
     
-    let totalSlides = activeSet.length + (isSpecialMode ? 1 : 0);
+    const totalSlides = activeSet.length + (isSpecialMode ? 1 : 0);
     if (totalSlides === 0) return;
 
     activeIdx = (activeIdx + d + totalSlides) % totalSlides;
@@ -704,7 +730,7 @@ function updateModal() {
     document.querySelector('.m-img-box').style.display = isAddSlide ? 'none' : '';
     document.getElementById('m-add-extra-view').style.display = isAddSlide ? 'block' : 'none';
 
-    let totalSlides = activeSet.length + (isSpecialMode ? 1 : 0);
+    const totalSlides = activeSet.length + (isSpecialMode ? 1 : 0);
 
     if (totalSlides <= 1) { 
         btnP.style.display = 'none'; btnN.style.display = 'none'; 
@@ -723,20 +749,16 @@ function updateModal() {
         document.getElementById('slide-add-img').value = '';
     } else {
         const it = activeSet[activeIdx];
-        if(!it) return;
+        if (!it) return;
 
         document.getElementById('l-img').src = it.imgSrc;
-        document.getElementById('l-title').innerText = it.titolo || it.foro;
+        document.getElementById('l-title').innerText = it.titolo;
         
         const sub = document.getElementById('l-room');
-        const isExtra = it.arrayName === 'dati_extra_mondo' || it.arrayName === 'dati_extra_pandabox';
+        const isExtra = Boolean(it.isExtra) || it.stanza === 'extra_mondo' || it.stanza === 'extra_pandabox';
         const isPandaForm = (it.pandaforma === true || it.pandaforma === 'si' || it.pandaforma === 'vero');
 
-        let roomText = "";
-        if(it.displayTitle) { roomText = it.displayTitle; } 
-        else if(it.room) { roomText = it.room; } 
-        else { roomText = it.category; }
-
+        const roomText = it.displayTitle || it.room || it.category;
         sub.innerText = roomText;
         if (isPandaForm && !isExtra) {
             const pandaIcon = document.createElement('span');
@@ -759,15 +781,8 @@ function updateModal() {
     }
 }
 
-/* ============================================== */
-/* --- GESTIONE SWIPE DA MOBILE SUI MODALI --- */
-/* ============================================== */
 function setupModalSwipe() {
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let touchEndX = 0;
-    let touchEndY = 0;
-
+    let touchStartX = 0, touchStartY = 0;
     const modalBox = document.getElementById('m-box');
     if (!modalBox) return;
 
@@ -779,24 +794,13 @@ function setupModalSwipe() {
 
     modalBox.addEventListener('touchend', (e) => {
         if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A'].includes(e.target.tagName)) return;
-        touchEndX = e.changedTouches[0].screenX;
-        touchEndY = e.changedTouches[0].screenY;
-
-        const deltaX = touchEndX - touchStartX;
-        const deltaY = touchEndY - touchStartY;
-        const threshold = 40;
-
-        // Se lo scorrimento è prevalentemente orizzontale e supera la soglia
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > threshold) {
+        const deltaX = e.changedTouches[0].screenX - touchStartX;
+        const deltaY = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 40) {
             const edit1 = document.getElementById('m-edit-area').style.display === 'block';
             const edit2 = document.getElementById('m-extra-edit-area').style.display === 'block';
             if (edit1 || edit2) return;
-
-            if (deltaX < 0) {
-                nav(1); // Swipe verso sinistra -> foto successiva
-            } else {
-                nav(-1); // Swipe verso destra -> foto precedente
-            }
+            nav(deltaX < 0 ? 1 : -1);
         }
     }, { passive: true });
 }
@@ -815,146 +819,99 @@ document.getElementById('add-ambiente').addEventListener('change', function(e) {
 async function resizeImage(file) {
     return new Promise((resolve) => {
         const reader = new FileReader();
-        reader.onload = (e) => { const img = new Image(); img.onload = () => { const cvs = document.getElementById('resize-canvas'); cvs.width = img.width/2; cvs.height = img.height/2; cvs.getContext('2d').drawImage(img,0,0,cvs.width,cvs.height); resolve(cvs.toDataURL('image/jpeg', 0.85).split(',')[1]); }; img.src = e.target.result; };
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const cvs = document.getElementById('resize-canvas');
+                cvs.width = Math.max(1, Math.round(img.width / 2));
+                cvs.height = Math.max(1, Math.round(img.height / 2));
+                cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
+                resolve(cvs.toDataURL('image/jpeg', 0.85).split(',')[1]);
+            };
+            img.src = e.target.result;
+        };
         reader.readAsDataURL(file);
     });
 }
 
 document.getElementById('btn-invia-panda').addEventListener('click', async function() {
-    const n = document.getElementById('add-nome').value.trim(); const f = document.getElementById('add-img'); const a = document.getElementById('add-ambiente').value; const s = document.getElementById('add-stanza').value;
+    const n = document.getElementById('add-nome').value.trim();
+    const f = document.getElementById('add-img');
+    const a = document.getElementById('add-ambiente').value;
+    const s = document.getElementById('add-stanza').value;
     const isPanda = document.getElementById('add-pandaforma').value === 'si';
+
     if (!n || f.files.length === 0 || !a) return alert("Inserisci nome, immagine e ambiente!");
+    if (a === 'casasbatuffolone' && !s) return alert("Scegli una stanza per Casa Sbatuffolone!");
+
     const btn = this; btn.innerText = "⏳ Caricamento..."; btn.disabled = true;
     try {
-        const b64 = await resizeImage(f.files[0]); let t="", j="", arr="", dispTitle=null, roomVal=null;
-        
-        if (a === 'casasbatuffolone') {
-            if (s === 'salotto-mondo') {
-                t = "img/casasbatuffolone/salotto/mondo";
-                j = "img/casasbatuffolone/salotto/mondo/dati_mondo.js";
-                arr = "dati_mondo";
-                dispTitle = "Salotto - Mondo";
-                roomVal = "salotto";
-            } else if (s === 'cucina-pandabox') {
-                t = "img/casasbatuffolone/cucina/pandabox";
-                j = "img/casasbatuffolone/cucina/pandabox/dati_pandabox.js";
-                arr = "dati_pandabox";
-                dispTitle = "Cucina - PandaBox";
-                roomVal = "cucina";
-            } else {
-                t = `img/casasbatuffolone/${s}`;
-                j = `img/casasbatuffolone/${s}/dati_${s}.js`;
-                arr = `dati_${s}`;
-                roomVal = s;
-            }
-        } else {
-            t = `img/${a}`;
-            j = `img/${a}/dati_${a}.js`;
-            arr = `dati_${a}`;
-        }
-
-        const res = await fetch("https://tisbatuffoblog.vercel.app/api/add_pandaccessorioAPI", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ titolo: n, imageB64: b64, targetDir: t, jsFilePath: j, arrayName: arr, pandaforma: isPanda }) });
-        
-        if (res.ok) { 
-            alert("Salvato! 🐼"); 
-            const newItem = {
+        const b64 = await resizeImage(f.files[0]);
+        const res = await fetch(API_ADD, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
                 titolo: n,
-                immagine: "",
-                imgSrc: "data:image/jpeg;base64," + b64,
-                targetDir: t,
-                jsFilePath: j,
-                arrayName: arr,
-                room: roomVal,
-                category: a === 'casasbatuffolone' ? 'Casa Sbatuffolone' : a.charAt(0).toUpperCase() + a.slice(1),
-                displayTitle: dispTitle,
+                imageB64: b64,
+                mimeType: "image/jpeg",
+                ambiente: a,
+                stanza: a === 'casasbatuffolone' ? s : null,
                 pandaforma: isPanda
-            };
-            
-            let dbKey = a === 'casasbatuffolone' ? 'casa' : a;
-            if (!DB[dbKey]) DB[dbKey] = [];
-            DB[dbKey].push(newItem);
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || "Errore API");
 
-            if (a === 'casasbatuffolone') {
-                if (s === 'salotto-mondo') {
-                    if(!specialDB.mondo) specialDB.mondo = [];
-                    specialDB.mondo.push(newItem);
-                } else if (s === 'cucina-pandabox') {
-                    if(!specialDB.pandabox) specialDB.pandabox = [];
-                    specialDB.pandabox.push(newItem);
-                }
-            }
-
-            if (DB.casa) {
-                const casaOrder = [
-                    'dati_terrazzo', 'dati_salotto', 'dati_mondo', 
-                    'dati_cucina', 'dati_pandabox', 'dati_bagno', 
-                    'dati_lettone', 'dati_cantina', 'dati_corridoio'
-                ];
-                DB.casa.sort((a, b) => {
-                    let idxA = casaOrder.indexOf(a.arrayName);
-                    let idxB = casaOrder.indexOf(b.arrayName);
-                    if (idxA === -1) idxA = 999;
-                    if (idxB === -1) idxB = 999;
-                    return idxA - idxB;
-                });
-            }
-            
-            clearUI();
-            initApp();
-            document.getElementById('add-nome').value = '';
-            f.value = '';
-            document.getElementById('add-pandaforma').value = 'no';
-            
-        } else throw new Error("Errore API");
-    } catch (e) { alert("Errore: " + e.message); } finally { btn.innerText = "Aggiungi! 🚀"; btn.disabled = false; }
+        if (data.ambienti) buildDatabasesFromAmbienti(data.ambienti);
+        clearUI();
+        initApp();
+        document.getElementById('add-nome').value = '';
+        f.value = '';
+        document.getElementById('add-pandaforma').value = 'no';
+        alert("Salvato su Cloudinary e Redis! 🐼");
+    } catch (e) {
+        alert("Errore: " + e.message);
+    } finally {
+        btn.innerText = "Aggiungi! 🚀"; btn.disabled = false;
+    }
 });
 
-// ==============================================
-// LOGICA EDIT MODALE STANDARD (PANDACCESSORI)
-// ==============================================
 function toggleEditMode() {
     const editArea = document.getElementById('m-edit-area');
     const infoArea = document.getElementById('m-info-view');
     document.getElementById('m-extra-edit-area').style.display = 'none';
 
-    if(editArea.style.display === 'block') {
+    if (editArea.style.display === 'block') {
         editArea.style.display = 'none'; infoArea.style.display = 'block';
     } else {
         editArea.style.display = 'block'; infoArea.style.display = 'none';
         const it = activeSet[activeIdx];
-        document.getElementById('edit-nome').value = it.titolo || it.foro;
-        
+        document.getElementById('edit-nome').value = it.titolo;
         const isPandaForm = (it.pandaforma === true || it.pandaforma === 'si' || it.pandaforma === 'vero');
         document.getElementById('edit-pandaforma').value = isPandaForm ? 'si' : 'no';
 
-        const tDir = it.targetDir;
         const ambSel = document.getElementById('edit-ambiente');
         const stanzaSel = document.getElementById('edit-stanza');
-
-        if (tDir.includes('casasbatuffolone')) {
+        if (it.ambiente === 'casasbatuffolone') {
             ambSel.value = 'casasbatuffolone';
             stanzaSel.style.display = 'block';
-            if (tDir.includes('mondo')) {
-                stanzaSel.value = 'salotto-mondo';
-            } else if (tDir.includes('pandabox')) {
-                stanzaSel.value = 'cucina-pandabox';
-            } else {
-                const match = tDir.match(/casasbatuffolone\/([^\/]+)/);
-                if (match) stanzaSel.value = match[1];
-            }
+            stanzaSel.value = it.stanza || 'salotto';
         } else {
-            const rootEnv = tDir.replace('img/', '');
-            ambSel.value = rootEnv;
+            ambSel.value = it.ambiente;
             stanzaSel.style.display = 'none';
         }
     }
 }
 
 document.getElementById('edit-ambiente').addEventListener('change', function(e) {
-    const val = e.target.value; const stanzaSel = document.getElementById('edit-stanza');
-    if (val === 'casasbatuffolone') stanzaSel.style.display = 'block';
+    const stanzaSel = document.getElementById('edit-stanza');
+    if (e.target.value === 'casasbatuffolone') stanzaSel.style.display = 'block';
     else { stanzaSel.style.display = 'none'; stanzaSel.value = ""; }
 });
+
+function updateEditSelects() {
+    document.getElementById('edit-ambiente').dispatchEvent(new Event('change'));
+}
 
 async function submitEdit() {
     const newName = document.getElementById('edit-nome').value.trim();
@@ -963,177 +920,92 @@ async function submitEdit() {
     const a = document.getElementById('edit-ambiente').value;
     const s = document.getElementById('edit-stanza').value;
     const pandaforma = document.getElementById('edit-pandaforma').value === 'si';
-    
-    let t="", j="", arr="", dispTitle=null, roomVal=null;
-    
-    if (a === 'casasbatuffolone') {
-        if (s === 'salotto-mondo') {
-            t = "img/casasbatuffolone/salotto/mondo";
-            j = "img/casasbatuffolone/salotto/mondo/dati_mondo.js";
-            arr = "dati_mondo";
-            dispTitle = "Salotto - Mondo";
-            roomVal = "salotto";
-        } else if (s === 'cucina-pandabox') {
-            t = "img/casasbatuffolone/cucina/pandabox";
-            j = "img/casasbatuffolone/cucina/pandabox/dati_pandabox.js";
-            arr = "dati_pandabox";
-            dispTitle = "Cucina - PandaBox";
-            roomVal = "cucina";
-        } else {
-            t = `img/casasbatuffolone/${s}`;
-            j = `img/casasbatuffolone/${s}/dati_${s}.js`;
-            arr = `dati_${s}`;
-            roomVal = s;
-        }
-    } else {
-        t = `img/${a}`;
-        j = `img/${a}/dati_${a}.js`;
-        arr = `dati_${a}`;
-    }
-
     const it = activeSet[activeIdx];
+
     const btnS = document.getElementById('btn-save-edit');
     const btnD = document.getElementById('btn-delete');
-    
     btnS.innerText = "⏳ Sto Salvando..."; btnS.disabled = true; btnD.disabled = true;
 
     try {
-        const payload = {
-            action: "update",
-            oldTitolo: it.titolo || it.foro, oldImmagine: it.immagine,
-            oldTargetDir: it.targetDir, oldJsFilePath: it.jsFilePath, oldArrayName: it.arrayName,
-            newTitolo: newName, newTargetDir: t, newJsFilePath: j, newArrayName: arr, pandaforma: pandaforma
-        };
-
-        const res = await fetch("https://tisbatuffoblog.vercel.app/api/update_pandaccessorioAPI", { 
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) 
+        const res = await fetch(API_GET_UPDATE, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "update",
+                id: it.id,
+                oldPublicId: it.publicId,
+                oldTitolo: it.titolo,
+                oldAmbiente: it.ambiente,
+                oldStanza: it.stanza,
+                newTitolo: newName,
+                newAmbiente: a,
+                newStanza: a === 'casasbatuffolone' ? (s || it.stanza || 'salotto') : null,
+                pandaforma
+            })
         });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || "Errore modifica");
 
-        if (res.ok) { 
-            const dbKeyOld = (it.category === 'Casa Sbatuffolone') ? 'casa' : (it.category ? it.category.toLowerCase() : '');
-            const dbKeyNew = (a === 'casasbatuffolone') ? 'casa' : a;
-            const roomChanged = (dbKeyOld !== dbKeyNew) || (it.arrayName !== arr);
-
-            if (roomChanged) {
-                for (let key in DB) DB[key] = DB[key].filter(item => item !== it);
-                for (let key in specialDB) specialDB[key] = specialDB[key].filter(item => item !== it);
-            }
-
-            it.titolo = newName;
-            it.targetDir = t;
-            it.jsFilePath = j;
-            it.arrayName = arr;
-            it.category = a === 'casasbatuffolone' ? 'Casa Sbatuffolone' : a.charAt(0).toUpperCase() + a.slice(1);
-            it.room = roomVal;
-            it.displayTitle = dispTitle;
-            it.pandaforma = pandaforma;
-
-            if (roomChanged) {
-                if (!DB[dbKeyNew]) DB[dbKeyNew] = [];
-                DB[dbKeyNew].push(it);
-
-                if (a === 'casasbatuffolone') {
-                    if (s === 'salotto-mondo') {
-                        if (!specialDB.mondo) specialDB.mondo = [];
-                        specialDB.mondo.push(it);
-                    } else if (s === 'cucina-pandabox') {
-                        if (!specialDB.pandabox) specialDB.pandabox = [];
-                        specialDB.pandabox.push(it);
-                    }
-                }
-            }
-
-            if (DB.casa) {
-                const casaOrder = [
-                    'dati_terrazzo', 'dati_salotto', 'dati_mondo', 
-                    'dati_cucina', 'dati_pandabox', 'dati_bagno', 
-                    'dati_lettone', 'dati_cantina', 'dati_corridoio'
-                ];
-                DB.casa.sort((a, b) => {
-                    let idxA = casaOrder.indexOf(a.arrayName);
-                    let idxB = casaOrder.indexOf(b.arrayName);
-                    if (idxA === -1) idxA = 999;
-                    if (idxB === -1) idxB = 999;
-                    return idxA - idxB;
-                });
-            }
-
-            clearUI(); 
-            initApp(); 
-            closeModal(); 
-            alert("Modifica completata con successo! 🐼✨"); 
-            
-        } else { const errText = await res.text(); throw new Error(errText); }
-    } catch (e) { alert("Errore durante la modifica: " + e.message); } 
-    finally { btnS.innerText = "Salva ✔️"; btnS.disabled = false; btnD.disabled = false; }
-}
-
-async function deleteItem() {
-    if(!confirm("Sei sicuro di voler eliminare questo Pandaccessorio? L'azione è irreversibile! 🐼🗑️")) return;
-    
-    const it = activeSet[activeIdx];
-    const btnD = document.getElementById('btn-delete');
-    const btnS = document.getElementById('btn-save-edit');
-    
-    btnD.innerText = "⏳ Eliminazione..."; btnD.disabled = true; btnS.disabled = true;
-
-    try {
-        const payload = {
-            action: "delete",
-            oldImmagine: it.immagine,
-            oldTargetDir: it.targetDir,
-            oldJsFilePath: it.jsFilePath,
-            oldArrayName: it.arrayName
-        };
-
-        const res = await fetch("https://tisbatuffoblog.vercel.app/api/update_pandaccessorioAPI", { 
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) 
-        });
-
-        if (res.ok) { 
-            for (let key in DB) {
-                DB[key] = DB[key].filter(item => item !== it);
-            }
-            for (let key in specialDB) {
-                specialDB[key] = specialDB[key].filter(item => item !== it);
-            }
-            
-            clearUI(); 
-            initApp(); 
-            closeModal(); 
-            alert("Oggetto eliminato con successo! 🗑️"); 
-            
-        } else { 
-            const errText = await res.text(); throw new Error(errText); 
-        }
-    } catch (e) { 
-        alert("Errore durante l'eliminazione: " + e.message); 
-    } finally { 
-        btnD.innerText = "🗑️ Elimina"; btnD.disabled = false; btnS.disabled = false; 
+        if (data.ambienti) buildDatabasesFromAmbienti(data.ambienti);
+        clearUI();
+        initApp();
+        closeModal();
+        alert("Modifica completata con successo! 🐼✨");
+    } catch (e) {
+        alert("Errore durante la modifica: " + e.message);
+    } finally {
+        btnS.innerText = "Salva ✔️"; btnS.disabled = false; btnD.disabled = false;
     }
 }
 
-// ==============================================
-// LOGICA EDITING & NUOVO PER IMMAGINI EXTRA
-// ==============================================
+async function deleteItem() {
+    if (!confirm("Sei sicuro di voler eliminare questo Pandaccessorio? L'azione è irreversibile! 🐼🗑️")) return;
+    const it = activeSet[activeIdx];
+    const btnD = document.getElementById('btn-delete');
+    const btnS = document.getElementById('btn-save-edit');
+    btnD.innerText = "⏳ Eliminazione..."; btnD.disabled = true; btnS.disabled = true;
+
+    try {
+        const res = await fetch(API_GET_UPDATE, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "delete",
+                id: it.id,
+                oldPublicId: it.publicId,
+                oldTitolo: it.titolo,
+                oldAmbiente: it.ambiente,
+                oldStanza: it.stanza
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || "Errore eliminazione");
+
+        if (data.ambienti) buildDatabasesFromAmbienti(data.ambienti);
+        clearUI();
+        initApp();
+        closeModal();
+        alert("Oggetto eliminato con successo! 🗑️");
+    } catch (e) {
+        alert("Errore durante l'eliminazione: " + e.message);
+    } finally {
+        btnD.innerText = "🗑️ Elimina"; btnD.disabled = false; btnS.disabled = false;
+    }
+}
+
 function toggleExtraEditMode() {
     const extraEditArea = document.getElementById('m-extra-edit-area');
     const editArea = document.getElementById('m-edit-area');
     const infoArea = document.getElementById('m-info-view');
-
     if (editArea) editArea.style.display = 'none';
 
     if (extraEditArea.style.display === 'block') {
-        extraEditArea.style.display = 'none';
-        infoArea.style.display = 'block';
+        extraEditArea.style.display = 'none'; infoArea.style.display = 'block';
     } else {
-        extraEditArea.style.display = 'block';
-        infoArea.style.display = 'none';
-
+        extraEditArea.style.display = 'block'; infoArea.style.display = 'none';
         const it = activeSet[activeIdx];
-        document.getElementById('extra-edit-nome').value = it.titolo || it.foro || '';
-
-        const posText = (it.arrayName === 'dati_extra_pandabox' || it.displayTitle === 'PandaBox' || it.displayTitle === 'Cucina - PandaBox') ? 'PandaBox' : 'Mondo';
+        document.getElementById('extra-edit-nome').value = it.titolo || '';
+        const posText = (it.stanza === 'extra_pandabox' || it.extraGroup === 'pandabox') ? 'PandaBox' : 'Mondo';
         document.getElementById('extra-edit-posizione').value = posText;
     }
 }
@@ -1141,43 +1013,32 @@ function toggleExtraEditMode() {
 async function submitExtraEdit() {
     const newName = document.getElementById('extra-edit-nome').value.trim();
     if (!newName) return alert("Il nome dell'oggetto extra non può essere vuoto!");
-
     const it = activeSet[activeIdx];
     const btnS = document.getElementById('btn-extra-save');
     const btnD = document.getElementById('btn-extra-delete');
-    
     btnS.innerText = "⏳ Salvataggio..."; btnS.disabled = true; btnD.disabled = true;
 
     try {
-        const payload = {
-            action: "update",
-            oldTitolo: it.titolo || it.foro,
-            oldImmagine: it.immagine,
-            newTitolo: newName,
-            targetDir: it.targetDir,
-            jsFilePath: it.jsFilePath,
-            arrayName: it.arrayName
-        };
-
-        const res = await fetch("https://tisbatuffoblog.vercel.app/api/edit_extraaccessorioAPI", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        const res = await fetch(API_EXTRA, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "update",
+                id: it.id,
+                oldPublicId: it.publicId,
+                oldTitolo: it.titolo,
+                newTitolo: newName,
+                stanza: it.stanza
+            })
         });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || "Errore modifica extra");
 
-        if (res.ok) {
-            const data = await res.json();
-            it.titolo = newName;
-            if (data.filename) {
-                it.immagine = data.filename;
-                it.imgSrc = it.targetDir + '/' + data.filename;
-            }
-            
-            clearUI();
-            initApp();
-            closeModal();
-            alert("Oggetto Extra modificato con successo! 🖼️✨");
-        } else {
-            const errText = await res.text(); throw new Error(errText);
-        }
+        if (data.ambienti) buildDatabasesFromAmbienti(data.ambienti);
+        clearUI();
+        initApp();
+        closeModal();
+        alert("Oggetto Extra modificato con successo! 🖼️✨");
     } catch (e) {
         alert("Errore durante la modifica dell'oggetto extra: " + e.message);
     } finally {
@@ -1187,37 +1048,31 @@ async function submitExtraEdit() {
 
 async function deleteExtraItem() {
     if (!confirm("Sei sicuro di voler eliminare questo Oggetto Extra? L'azione è irreversibile! 🗑️")) return;
-
     const it = activeSet[activeIdx];
     const btnD = document.getElementById('btn-extra-delete');
     const btnS = document.getElementById('btn-extra-save');
-
     btnD.innerText = "⏳ Eliminazione..."; btnD.disabled = true; btnS.disabled = true;
 
     try {
-        const payload = {
-            action: "delete",
-            oldImmagine: it.immagine,
-            targetDir: it.targetDir,
-            jsFilePath: it.jsFilePath,
-            arrayName: it.arrayName
-        };
-
-        const res = await fetch("https://tisbatuffoblog.vercel.app/api/edit_extraaccessorioAPI", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        const res = await fetch(API_EXTRA, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "delete",
+                id: it.id,
+                oldPublicId: it.publicId,
+                oldTitolo: it.titolo,
+                stanza: it.stanza
+            })
         });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || "Errore eliminazione extra");
 
-        if (res.ok) {
-            for (let key in specialDB) {
-                specialDB[key] = specialDB[key].filter(item => item !== it);
-            }
-            clearUI();
-            initApp();
-            closeModal();
-            alert("Oggetto Extra eliminato con successo! 🗑️");
-        } else {
-            const errText = await res.text(); throw new Error(errText);
-        }
+        if (data.ambienti) buildDatabasesFromAmbienti(data.ambienti);
+        clearUI();
+        initApp();
+        closeModal();
+        alert("Oggetto Extra eliminato con successo! 🗑️");
     } catch (e) {
         alert("Errore durante l'eliminazione dell'extra: " + e.message);
     } finally {
@@ -1239,60 +1094,31 @@ async function submitSlideExtraAdd() {
 
     try {
         const b64 = await resizeImage(fileInput.files[0]);
-        let tDir = "", jPath = "", arrName = "";
+        const room = pos === 'PandaBox' ? 'extra_pandabox' : 'extra_mondo';
 
-        if (pos === 'PandaBox') {
-            tDir = "img/casasbatuffolone/cucina/pandabox/extra_pandabox";
-            jPath = "img/casasbatuffolone/cucina/pandabox/extra_pandabox/dati_extra_pandabox.js";
-            arrName = "dati_extra_pandabox";
-        } else {
-            tDir = "img/casasbatuffolone/salotto/mondo/extra_mondo";
-            jPath = "img/casasbatuffolone/salotto/mondo/extra_mondo/dati_extra_mondo.js";
-            arrName = "dati_extra_mondo";
-        }
-
-        const payload = {
-            action: "add",
-            titolo: nome,
-            imageB64: b64,
-            targetDir: tDir,
-            jsFilePath: jPath,
-            arrayName: arrName
-        };
-
-        const res = await fetch("https://tisbatuffoblog.vercel.app/api/edit_extraaccessorioAPI", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-        });
-
-        if (res.ok) {
-            const data = await res.json();
-            const newItem = {
+        const res = await fetch(API_EXTRA, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "add",
                 titolo: nome,
-                immagine: data.filename,
-                imgSrc: "data:image/jpeg;base64," + b64,
-                targetDir: tDir,
-                jsFilePath: jPath,
-                arrayName: arrName,
-                room: pos === 'PandaBox' ? 'cucina' : 'salotto',
-                category: 'Casa Sbatuffolone',
-                displayTitle: pos
-            };
+                imageB64: b64,
+                mimeType: "image/jpeg",
+                stanza: room
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || "Errore inserimento extra");
 
-            const key = pos.toLowerCase();
-            if (!specialDB[key]) specialDB[key] = [];
-            specialDB[key].push(newItem);
+        if (data.ambienti) buildDatabasesFromAmbienti(data.ambienti);
+        clearUI();
+        initApp();
 
-            clearUI();
-            initApp();
-            
-            activeSet = specialDB[key];
-            activeIdx = activeSet.length - 1; 
-            updateModal();
-            
-            alert("Nuovo oggetto extra inserito con successo! 🖼️🚀");
-        } else {
-            const errText = await res.text(); throw new Error(errText);
-        }
+        const key = pos.toLowerCase();
+        activeSet = specialDB[key] || [];
+        activeIdx = Math.max(0, activeSet.length - 1);
+        updateModal();
+        alert("Nuovo oggetto extra inserito con successo! 🖼️🚀");
     } catch (e) {
         alert("Errore durante l'inserimento dell'oggetto extra: " + e.message);
     } finally {
