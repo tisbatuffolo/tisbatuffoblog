@@ -585,7 +585,7 @@ header {
     max-height: calc(90vh - 50px);
 }
 
-/* Barra avanzamento compressione / upload media */
+/* Barra avanzamento upload media */
 .media-progress-wrap {
     display: none;
     margin-top: 8px;
@@ -905,10 +905,10 @@ header {
     margin-top: 15px; 
 }
 
-/* Editor foto e video concerti */
+/* Editor foto e video concerti (modale miniatura) */
 .photo-editor-grid {
     display: grid; 
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 10px; 
     margin-top: 10px; 
     margin-bottom: 15px;
@@ -916,11 +916,14 @@ header {
 
 .photo-thumb-container {
     position: relative; 
-    aspect-ratio: 1; 
+    width: 100%;
+    aspect-ratio: 4 / 3;
     border-radius: 8px; 
     border: 2px solid var(--stroke);
     overflow: hidden; 
     background: #eee;
+    cursor: pointer;
+    touch-action: manipulation;
 }
 
 .photo-thumb-container.is-video {
@@ -932,8 +935,13 @@ header {
 .photo-thumb-container video { 
     width: 100%; 
     height: 100%; 
-    object-fit: cover; 
+    object-fit: contain;
+    background: #000;
     display: block;
+}
+
+.photo-thumb-container.is-playing .thumb-video-play {
+    opacity: 0;
 }
 
 .thumb-video-play {
@@ -947,6 +955,7 @@ header {
     color: #ffd700;
     font-size: 1.5rem;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    transition: opacity 0.15s ease;
 }
 
 .thumb-video-badge {
@@ -978,7 +987,7 @@ header {
     display: flex; 
     align-items: center; 
     justify-content: center; 
-    z-index: 3;
+    z-index: 4;
 }
 
 /* --- CONCERTI --- */
@@ -1099,6 +1108,7 @@ header {
     scroll-snap-align: center;
     cursor: pointer;
     transition: transform 0.15s ease;
+    touch-action: manipulation;
 }
 
 .slideshow-item:hover {
@@ -1125,17 +1135,21 @@ header {
     padding: 8px 8px 14px 8px;
     border-radius: 8px;
     box-shadow: 4px 6px 18px rgba(0,0,0,0.75), 0 0 10px rgba(255, 215, 0, 0.25);
+    width: min(100%, 340px);
+    box-sizing: border-box;
 }
 
 .slideshow-item.is-video video {
-    height: 220px;
-    width: auto;
-    max-width: 80vw;
-    object-fit: cover;
+    width: 100%;
+    height: 200px;
+    object-fit: contain;
     display: block;
     border-radius: 4px;
     background: #000;
-    pointer-events: none;
+}
+
+.slideshow-item.is-video.is-playing .video-play-overlay {
+    opacity: 0;
 }
 
 .video-play-overlay {
@@ -1147,6 +1161,7 @@ header {
     background: rgba(0, 0, 0, 0.3);
     border-radius: 4px;
     pointer-events: none;
+    transition: opacity 0.15s ease;
 }
 
 .video-play-circle {
@@ -1181,9 +1196,10 @@ header {
 
 /* --- MODALE VISUALIZZAZIONE MEDIA CONCERTI --- */
 .media-viewer-overlay {
-    background: rgba(0, 0, 0, 0.92);
+    background: rgba(0, 0, 0, 0.94);
     z-index: 1200;
     padding: 16px;
+    touch-action: pan-y;
 }
 
 .media-viewer-box {
@@ -1207,6 +1223,7 @@ header {
     font-family: 'Fredoka', sans-serif;
     padding: 0 4px;
     box-sizing: border-box;
+    z-index: 6;
 }
 
 .media-viewer-title {
@@ -1276,6 +1293,7 @@ header {
     max-height: 75vh;
     border-radius: 8px;
     box-sizing: border-box;
+    transition: transform 0.25s ease;
 }
 
 .media-viewer-frame.is-photo {
@@ -1300,6 +1318,16 @@ header {
     display: block;
     border-radius: 4px;
     background: #000;
+}
+
+.media-viewer-frame.is-rotated-90 {
+    transform: rotate(90deg);
+}
+
+.media-viewer-frame.is-rotated-90 img,
+.media-viewer-frame.is-rotated-90 video {
+    max-width: 65vh;
+    max-height: 78vw;
 }
 
 .media-viewer-nav {
@@ -1381,6 +1409,16 @@ header {
         max-width: calc(100vh - 24px);
         max-height: calc(100vw - 82px);
     }
+
+    .media-viewer-overlay.is-landscape-forced .media-viewer-frame.is-rotated-90 {
+        transform: rotate(0deg);
+    }
+
+    .media-viewer-overlay.is-landscape-forced .media-viewer-frame.is-rotated-90 img,
+    .media-viewer-overlay.is-landscape-forced .media-viewer-frame.is-rotated-90 video {
+        max-width: calc(100vh - 24px);
+        max-height: calc(100vw - 82px);
+    }
 }
 
 /* --- FOOTER --- */
@@ -1424,8 +1462,11 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
     .pass-badge { top: 25px; right: -60px; width: 190px; font-size: 0.65rem; }
     .concert-card .concert-header h2 { font-size: 1.6rem !important; }
     .pass-details { font-size: 0.85rem; }
-    .slideshow-item.is-photo img,
-    .slideshow-item.is-video video { height: 180px; }
+    .slideshow-container { padding: 12px 10px 6px 10px; }
+    .slideshow-item.is-photo img { height: 180px; }
+    .slideshow-item.is-video { width: calc(100vw - 68px); max-width: 100%; }
+    .slideshow-item.is-video video { height: 175px; }
+    .photo-editor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .media-viewer-nav { width: 38px; height: 38px; font-size: 1.4rem; }
     .media-viewer-frame img,
     .media-viewer-frame video { max-width: 90vw; max-height: 62vh; }
@@ -1697,7 +1738,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
                     <div id="concert-media-progress-bar" class="media-progress-bar"></div>
                 </div>
                 <small id="concert-media-status" style="display:block; color:#666; font-size:0.75rem; margin-top: 4px;">
-                    Le immagini e i video verranno compressi automaticamente (formati video: MP4, AVI, MOV, WEBM...).
+                    Le foto vengono ottimizzate; i video sono limitati a 20 MB (se più lunghi viene caricata la parte fino a 20 MB).
                 </small>
             </div>
             <div class="modal-btns" style="margin-top: 25px;">
@@ -1717,7 +1758,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
                 <span id="media-viewer-counter" class="media-viewer-counter">1 / 1</span>
             </div>
             <div class="media-viewer-actions">
-                <button type="button" id="btn-media-viewer-rotate" class="media-viewer-rotate" aria-label="Forza orientamento landscape" title="Forza orientamento landscape">↻</button>
+                <button type="button" id="btn-media-viewer-rotate" class="media-viewer-rotate" aria-label="Ruota elemento multimediale" title="Ruota elemento multimediale">↻</button>
                 <button type="button" id="btn-media-viewer-close" class="media-viewer-close" aria-label="Chiudi visualizzatore">×</button>
             </div>
         </div>
@@ -1745,8 +1786,11 @@ let activeEditModalOverlay = null;
 let editModalHistoryEntryPushed = false;
 let viewerConcertIndex = -1;
 let viewerMediaIndex = 0;
-let mediaProcessToken = 0;
-let cancelMediaProcess = null;
+let viewerForcedOrientation = "landscape";
+let viewerMediaRotated90 = false;
+
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const DOUBLE_TAP_DELAY = 300;
 
 function openEditModalWithHistory(overlay) {
     activeEditModalOverlay = overlay;
@@ -1761,9 +1805,13 @@ function closeEditModalOverlay(overlay, removeHistoryEntry = false) {
         stopViewerVideo();
         exitViewerFullscreen();
         modalMediaViewer.classList.remove("is-landscape-forced");
+        viewerMediaRotated90 = false;
     }
     if (overlay && overlay.id === "modal-concert-overlay") {
-        abortActiveMediaProcessing();
+        pauseAllPreviewVideos();
+        const btnOk = document.getElementById("btn-concert-ok");
+        if (btnOk) btnOk.disabled = false;
+        resetMediaProgress();
     }
     overlay.style.display = "none";
     overlay.setAttribute("aria-hidden", "true");
@@ -2186,8 +2234,12 @@ document.addEventListener("keydown", (event) => {
     }
     if (modalMediaViewer.style.display === "flex") {
         if (event.key === "Escape") closeMediaViewer();
-        else if (event.key === "ArrowLeft") navigateMediaViewer(-1);
-        else if (event.key === "ArrowRight") navigateMediaViewer(1);
+        else if (event.key === "ArrowLeft" && viewerMediaIndex > 0) navigateMediaViewer(-1);
+        else if (event.key === "ArrowRight") {
+            const concert = concertsData[viewerConcertIndex];
+            const len = (concert?.images || []).length;
+            if (viewerMediaIndex < len - 1) navigateMediaViewer(1);
+        }
     }
 });
 
@@ -2347,12 +2399,12 @@ document.getElementById("btn-pandasong-cancel").addEventListener("click", () => 
     closeEditModalOverlay(modalPandaSongOverlay, true);
 });
 
-function readFileAsDataURL(file) {
+function readFileAsDataURL(blob) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
         reader.onerror = reject;
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(blob);
     });
 }
 
@@ -2396,7 +2448,7 @@ btnPandaSongOk.addEventListener("click", async () => {
         alert(`Errore durante il caricamento: ${err.message}`);
     } finally {
         btnPandaSongOk.disabled = false;
-        btnPandaSongOk.textContent = "Carica 📤";
+        btnPandaSongOk.textContent = "Salva 📤";
     }
 });
 
@@ -2463,19 +2515,10 @@ function resizeImage(file, maxWidth = 800) {
     });
 }
 
-function blobToDataURL(blob) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-    });
-}
-
 const concertMediaProgressWrap = document.getElementById("concert-media-progress-wrap");
 const concertMediaProgressBar = document.getElementById("concert-media-progress-bar");
 const concertMediaStatus = document.getElementById("concert-media-status");
-const DEFAULT_MEDIA_STATUS = "Le immagini e i video verranno compressi automaticamente (formati video: MP4, AVI, MOV, WEBM...).";
+const DEFAULT_MEDIA_STATUS = "Le foto vengono ottimizzate; i video sono limitati a 20 MB (se più lunghi viene caricata la parte fino a 20 MB).";
 
 function setMediaProgress(percent, text) {
     const clamped = Math.max(0, Math.min(100, Math.round(percent)));
@@ -2494,167 +2537,58 @@ function resetMediaProgress(text = DEFAULT_MEDIA_STATUS) {
     concertMediaStatus.textContent = text;
 }
 
-function abortActiveMediaProcessing() {
-    mediaProcessToken += 1;
-    if (typeof cancelMediaProcess === "function") {
-        cancelMediaProcess();
-        cancelMediaProcess = null;
-    }
-    const btnOk = document.getElementById("btn-concert-ok");
-    if (btnOk) btnOk.disabled = false;
-    resetMediaProgress();
+function pauseAllPreviewVideos(exceptVideo = null) {
+    document.querySelectorAll("video").forEach((vid) => {
+        if (vid === exceptVideo) return;
+        if (vid.closest("#modal-media-viewer")) return;
+        vid.pause();
+        const item = vid.closest(".slideshow-item.is-video, .photo-thumb-container.is-video");
+        if (item) item.classList.remove("is-playing");
+    });
 }
 
-// Compressione video client-side (best-effort) con timeout, annullamento e fallback al file originale
-function compressVideo(file, onProgress, token, maxWidth = 720, videoBitsPerSecond = 1200000) {
-    return new Promise((resolve) => {
-        let settled = false;
-        let rafId = null;
-        let timeoutId = null;
-        let recorder = null;
-        const chunks = [];
+function toggleInlineVideoPreview(videoEl, wrapperEl) {
+    if (!videoEl) return;
+    if (videoEl.paused) {
+        pauseAllPreviewVideos(videoEl);
+        videoEl.play().then(() => {
+            if (wrapperEl) wrapperEl.classList.add("is-playing");
+        }).catch(() => {});
+    } else {
+        videoEl.pause();
+        if (wrapperEl) wrapperEl.classList.remove("is-playing");
+    }
+}
 
-        const video = document.createElement("video");
-        const objectUrl = URL.createObjectURL(file);
+function bindTapAndDoubleTap(el, { onSingleTap, onDoubleTap }) {
+    let lastTapTime = 0;
+    let singleTapTimer = null;
 
-        const cleanup = () => {
-            if (rafId) cancelAnimationFrame(rafId);
-            if (timeoutId) clearTimeout(timeoutId);
-            URL.revokeObjectURL(objectUrl);
-            video.removeAttribute("src");
-            video.load();
-            if (cancelMediaProcess === abortFn) cancelMediaProcess = null;
-        };
+    const triggerDoubleTap = () => {
+        if (singleTapTimer) {
+            clearTimeout(singleTapTimer);
+            singleTapTimer = null;
+        }
+        lastTapTime = 0;
+        if (typeof onDoubleTap === "function") onDoubleTap();
+    };
 
-        const finish = (value) => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            resolve(value);
-        };
-
-        const abortFn = () => {
-            try {
-                if (recorder && recorder.state !== "inactive") recorder.stop();
-            } catch (_) {}
-            finish(null);
-        };
-        cancelMediaProcess = abortFn;
-
-        const fallback = async () => {
-            if (token !== mediaProcessToken) return finish(null);
-            try {
-                const raw = await readFileAsDataURL(file);
-                finish(token === mediaProcessToken ? raw : null);
-            } catch (_) {
-                finish(null);
-            }
-        };
-
-        if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
-            fallback();
+    el.addEventListener("click", (e) => {
+        if (e.target.closest(".btn-delete-photo")) return;
+        if (e.detail >= 2) {
+            triggerDoubleTap();
             return;
         }
-
-        const mimeCandidates = [
-            "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-            "video/webm;codecs=vp9,opus",
-            "video/webm;codecs=vp8,opus",
-            "video/webm"
-        ];
-        const mimeType = mimeCandidates.find(type => MediaRecorder.isTypeSupported(type));
-        if (!mimeType) {
-            fallback();
+        const now = Date.now();
+        if (now - lastTapTime < DOUBLE_TAP_DELAY) {
+            triggerDoubleTap();
             return;
         }
-
-        video.src = objectUrl;
-        video.muted = true;
-        video.playsInline = true;
-        video.preload = "auto";
-
-        video.onerror = () => fallback();
-
-        video.onloadedmetadata = () => {
-            if (token !== mediaProcessToken) return finish(null);
-
-            const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
-            const safetyMs = Math.min(90000, Math.max(15000, (duration ? duration * 2500 : 25000)));
-            timeoutId = setTimeout(() => {
-                try {
-                    if (recorder && recorder.state !== "inactive") recorder.stop();
-                } catch (_) {}
-                fallback();
-            }, safetyMs);
-
-            let width = video.videoWidth || 640;
-            let height = video.videoHeight || 360;
-            if (width > maxWidth) {
-                height = Math.round((height * maxWidth) / width);
-                width = maxWidth;
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-
-            const stream = canvas.captureStream(24);
-            if (typeof video.captureStream === "function") {
-                try {
-                    const vStream = video.captureStream();
-                    vStream.getAudioTracks().forEach(track => stream.addTrack(track));
-                } catch (_) {}
-            }
-
-            try {
-                recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond });
-            } catch (_) {
-                fallback();
-                return;
-            }
-
-            recorder.ondataavailable = (e) => {
-                if (e.data && e.data.size > 0) chunks.push(e.data);
-            };
-            recorder.onstop = async () => {
-                if (token !== mediaProcessToken) return finish(null);
-                if (!chunks.length) return fallback();
-                const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
-                if (blob.size >= file.size) return fallback();
-                try {
-                    const dataUrl = await blobToDataURL(blob);
-                    finish(token === mediaProcessToken ? dataUrl : null);
-                } catch (_) {
-                    fallback();
-                }
-            };
-
-            const drawFrame = () => {
-                if (settled || token !== mediaProcessToken) return;
-                if (video.paused || video.ended) return;
-                ctx.drawImage(video, 0, 0, width, height);
-                if (duration > 0 && typeof onProgress === "function") {
-                    onProgress(Math.min(99, (video.currentTime / duration) * 100));
-                }
-                rafId = requestAnimationFrame(drawFrame);
-            };
-
-            video.onended = () => {
-                if (typeof onProgress === "function") onProgress(100);
-                try {
-                    if (recorder && recorder.state !== "inactive") recorder.stop();
-                } catch (_) {
-                    fallback();
-                }
-            };
-
-            recorder.start(500);
-            video.play().then(() => {
-                drawFrame();
-            }).catch(() => {
-                fallback();
-            });
-        };
+        lastTapTime = now;
+        singleTapTimer = setTimeout(() => {
+            singleTapTimer = null;
+            if (typeof onSingleTap === "function") onSingleTap(e);
+        }, DOUBLE_TAP_DELAY);
     });
 }
 
@@ -2683,35 +2617,86 @@ function renderConcerts() {
             .map(normalizeConcertImage)
             .filter(Boolean);
 
-        const mediaHtml = mediaList
-            .map((item, mediaIdx) => {
-                if (item.type === "video") {
-                    return `
-                    <div class="slideshow-item is-video" onclick="openMediaViewer(${index}, ${mediaIdx})" role="button" tabindex="0" aria-label="Apri video ${concert.title} ${mediaIdx + 1}">
-                        <video src="${item.url}#t=0.001" preload="metadata" muted playsinline></video>
-                        <div class="video-play-overlay" aria-hidden="true">
-                            <span class="video-play-circle">▶</span>
-                        </div>
-                        <span class="video-label-badge">VIDEO</span>
-                    </div>`;
-                }
-                return `
-                <div class="slideshow-item is-photo" onclick="openMediaViewer(${index}, ${mediaIdx})" role="button" tabindex="0" aria-label="Apri foto ${concert.title} ${mediaIdx + 1}">
-                    <img src="${item.url}" alt="Foto ${concert.title} ${mediaIdx + 1}">
-                </div>`;
-            })
-            .join('');
+        const card = document.createElement("div");
+        card.className = "concert-card";
+        card.style.borderColor = concert.color;
+        card.style.boxShadow = `0 0 20px ${concert.color}25, inset 0 0 15px ${concert.color}15`;
 
-        container.innerHTML += `
-        <div class="concert-card" style="border-color: ${concert.color}; box-shadow: 0 0 20px ${concert.color}25, inset 0 0 15px ${concert.color}15;">
-            <button class="btn-edit-concert" onclick="openEditConcertModal(${index})" title="Modifica Concerto">+</button>
-            <div class="concert-header" style="border-bottom-color: ${concert.color}50;">
-                <div class="pass-badge">VIP - ALL ACCESS</div>
-                <h2 style="text-shadow: 0 0 5px #fff, 0 0 15px ${concert.color}, 0 0 30px ${concert.color};">${concert.title}</h2>
-                <div class="pass-details"><span>📍 ${concert.location}</span> • <span>📅 ${concert.date}</span></div>
-            </div>
-            <div class="slideshow-container"><div class="slideshow">${mediaHtml}</div></div>
-        </div>`;
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn-edit-concert";
+        editBtn.title = "Modifica Concerto";
+        editBtn.textContent = "+";
+        editBtn.addEventListener("click", () => openEditConcertModal(index));
+        card.appendChild(editBtn);
+
+        const header = document.createElement("div");
+        header.className = "concert-header";
+        header.style.borderBottomColor = `${concert.color}50`;
+        header.innerHTML = `
+            <div class="pass-badge">VIP - ALL ACCESS</div>
+            <h2 style="text-shadow: 0 0 5px #fff, 0 0 15px ${concert.color}, 0 0 30px ${concert.color};">${concert.title}</h2>
+            <div class="pass-details"><span>📍 ${concert.location}</span> • <span>📅 ${concert.date}</span></div>
+        `;
+        card.appendChild(header);
+
+        const slideshowWrap = document.createElement("div");
+        slideshowWrap.className = "slideshow-container";
+        const slideshow = document.createElement("div");
+        slideshow.className = "slideshow";
+
+        mediaList.forEach((item, mediaIdx) => {
+            const slideItem = document.createElement("div");
+            slideItem.setAttribute("role", "button");
+            slideItem.setAttribute("tabindex", "0");
+
+            if (item.type === "video") {
+                slideItem.className = "slideshow-item is-video";
+                slideItem.setAttribute("aria-label", `Video ${concert.title} ${mediaIdx + 1}`);
+                const vid = document.createElement("video");
+                vid.src = `${item.url}#t=0.001`;
+                vid.preload = "metadata";
+                vid.playsInline = true;
+                vid.controls = false;
+                vid.addEventListener("pause", () => slideItem.classList.remove("is-playing"));
+                vid.addEventListener("ended", () => slideItem.classList.remove("is-playing"));
+
+                const overlay = document.createElement("div");
+                overlay.className = "video-play-overlay";
+                overlay.setAttribute("aria-hidden", "true");
+                overlay.innerHTML = `<span class="video-play-circle">▶</span>`;
+
+                const badge = document.createElement("span");
+                badge.className = "video-label-badge";
+                badge.textContent = "VIDEO";
+
+                slideItem.appendChild(vid);
+                slideItem.appendChild(overlay);
+                slideItem.appendChild(badge);
+
+                bindTapAndDoubleTap(slideItem, {
+                    onSingleTap: () => toggleInlineVideoPreview(vid, slideItem),
+                    onDoubleTap: () => openMediaViewer(index, mediaIdx)
+                });
+            } else {
+                slideItem.className = "slideshow-item is-photo";
+                slideItem.setAttribute("aria-label", `Apri foto ${concert.title} ${mediaIdx + 1}`);
+                const img = document.createElement("img");
+                img.src = item.url;
+                img.alt = `Foto ${concert.title} ${mediaIdx + 1}`;
+                slideItem.appendChild(img);
+
+                bindTapAndDoubleTap(slideItem, {
+                    onSingleTap: () => openMediaViewer(index, mediaIdx),
+                    onDoubleTap: () => openMediaViewer(index, mediaIdx)
+                });
+            }
+
+            slideshow.appendChild(slideItem);
+        });
+
+        slideshowWrap.appendChild(slideshow);
+        card.appendChild(slideshowWrap);
+        container.appendChild(card);
     });
 }
 
@@ -2725,23 +2710,56 @@ const btnMediaViewerRotate = document.getElementById("btn-media-viewer-rotate");
 const btnMediaPrev = document.getElementById("btn-media-prev");
 const btnMediaNext = document.getElementById("btn-media-next");
 
+function applyViewerOrientationClasses() {
+    const isPortraitDevice = window.matchMedia("(orientation: portrait)").matches;
+    const forceLandscape = viewerForcedOrientation === "landscape" && isPortraitDevice;
+    modalMediaViewer.classList.toggle("is-landscape-forced", forceLandscape);
+
+    const shouldRotateFrame90 =
+        (viewerForcedOrientation === "portrait" && !isPortraitDevice) ||
+        (viewerForcedOrientation === "landscape" && !isPortraitDevice && viewerMediaRotated90);
+
+    mediaViewerFrame.classList.toggle("is-rotated-90", shouldRotateFrame90);
+}
+
 function syncViewerLandscapeMode() {
-    const isPortrait = window.matchMedia("(orientation: portrait)").matches;
-    modalMediaViewer.classList.toggle("is-landscape-forced", isPortrait);
+    applyViewerOrientationClasses();
 }
 
 async function enterViewerLandscape() {
-    syncViewerLandscapeMode();
+    viewerForcedOrientation = "landscape";
+    viewerMediaRotated90 = false;
+    applyViewerOrientationClasses();
 
     if (!modalMediaViewer.requestFullscreen) return;
 
     try {
-        await modalMediaViewer.requestFullscreen();
+        if (!document.fullscreenElement) {
+            await modalMediaViewer.requestFullscreen();
+        }
         if (screen.orientation && typeof screen.orientation.lock === "function") {
             await screen.orientation.lock("landscape");
         }
     } catch (error) {
         console.warn("Orientamento landscape non disponibile:", error);
+    }
+}
+
+async function toggleViewerRotation() {
+    const isPortraitDevice = window.matchMedia("(orientation: portrait)").matches;
+
+    if (isPortraitDevice) {
+        viewerForcedOrientation = viewerForcedOrientation === "landscape" ? "portrait" : "landscape";
+        viewerMediaRotated90 = false;
+        applyViewerOrientationClasses();
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+            try {
+                await screen.orientation.lock(viewerForcedOrientation);
+            } catch (_) {}
+        }
+    } else {
+        viewerMediaRotated90 = !viewerMediaRotated90;
+        applyViewerOrientationClasses();
     }
 }
 
@@ -2760,21 +2778,27 @@ function stopViewerVideo() {
     }
 }
 
+function getCurrentViewerMediaList() {
+    const concert = concertsData[viewerConcertIndex];
+    if (!concert) return [];
+    return (Array.isArray(concert.images) ? concert.images : [])
+        .map(normalizeConcertImage)
+        .filter(Boolean);
+}
+
 function renderMediaViewerSlide() {
     const concert = concertsData[viewerConcertIndex];
     if (!concert) return;
-    const mediaList = (Array.isArray(concert.images) ? concert.images : [])
-        .map(normalizeConcertImage)
-        .filter(Boolean);
+    const mediaList = getCurrentViewerMediaList();
     if (!mediaList.length) return;
 
-    viewerMediaIndex = (viewerMediaIndex + mediaList.length) % mediaList.length;
+    viewerMediaIndex = Math.max(0, Math.min(mediaList.length - 1, viewerMediaIndex));
     const item = mediaList[viewerMediaIndex];
 
     mediaViewerTitle.textContent = concert.title || "Concerto";
     mediaViewerCounter.textContent = `${viewerMediaIndex + 1} / ${mediaList.length}`;
-    btnMediaPrev.style.display = mediaList.length > 1 ? "flex" : "none";
-    btnMediaNext.style.display = mediaList.length > 1 ? "flex" : "none";
+    btnMediaPrev.style.display = viewerMediaIndex > 0 ? "flex" : "none";
+    btnMediaNext.style.display = viewerMediaIndex < mediaList.length - 1 ? "flex" : "none";
 
     stopViewerVideo();
     mediaViewerFrame.innerHTML = "";
@@ -2815,11 +2839,16 @@ function renderMediaViewerSlide() {
         imgEl.alt = `Foto ${concert.title} ${viewerMediaIndex + 1}`;
         mediaViewerFrame.appendChild(imgEl);
     }
+
+    applyViewerOrientationClasses();
 }
 
 window.openMediaViewer = function(concertIndex, mediaIndex) {
+    pauseAllPreviewVideos();
     viewerConcertIndex = concertIndex;
     viewerMediaIndex = mediaIndex;
+    viewerForcedOrientation = "landscape";
+    viewerMediaRotated90 = false;
     renderMediaViewerSlide();
     openEditModalWithHistory(modalMediaViewer);
     modalMediaViewer.style.display = "flex";
@@ -2832,12 +2861,44 @@ function closeMediaViewer() {
 }
 
 function navigateMediaViewer(step) {
-    viewerMediaIndex += step;
+    const mediaList = getCurrentViewerMediaList();
+    if (!mediaList.length) return;
+    const nextIndex = viewerMediaIndex + step;
+    if (nextIndex < 0 || nextIndex >= mediaList.length) return;
+    viewerMediaIndex = nextIndex;
     renderMediaViewerSlide();
 }
 
+// Swipe orizzontale nel modale schermo intero
+let viewerSwipeStartX = 0;
+let viewerSwipeStartY = 0;
+let viewerSwipeActive = false;
+
+modalMediaViewer.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 1) return;
+    if (event.target.closest("button, input")) return;
+    viewerSwipeStartX = event.touches[0].clientX;
+    viewerSwipeStartY = event.touches[0].clientY;
+    viewerSwipeActive = true;
+}, { passive: true });
+
+modalMediaViewer.addEventListener("touchend", (event) => {
+    if (!viewerSwipeActive || event.changedTouches.length !== 1) return;
+    viewerSwipeActive = false;
+    const dx = event.changedTouches[0].clientX - viewerSwipeStartX;
+    const dy = event.changedTouches[0].clientY - viewerSwipeStartY;
+    const isRotatedOverlay = modalMediaViewer.classList.contains("is-landscape-forced");
+    const primaryDelta = isRotatedOverlay ? dy : dx;
+    const secondaryDelta = isRotatedOverlay ? dx : dy;
+
+    if (Math.abs(primaryDelta) > 55 && Math.abs(primaryDelta) > Math.abs(secondaryDelta) * 1.25) {
+        if (primaryDelta < 0) navigateMediaViewer(1);
+        else navigateMediaViewer(-1);
+    }
+}, { passive: true });
+
 btnMediaViewerClose.addEventListener("click", closeMediaViewer);
-btnMediaViewerRotate.addEventListener("click", enterViewerLandscape);
+btnMediaViewerRotate.addEventListener("click", toggleViewerRotation);
 btnMediaPrev.addEventListener("click", () => navigateMediaViewer(-1));
 btnMediaNext.addEventListener("click", () => navigateMediaViewer(1));
 modalMediaViewer.addEventListener("click", (event) => {
@@ -2845,6 +2906,7 @@ modalMediaViewer.addEventListener("click", (event) => {
 });
 
 window.addEventListener("orientationchange", syncViewerLandscapeMode);
+window.addEventListener("resize", syncViewerLandscapeMode);
 
 const modalConcertOverlay = document.getElementById("modal-concert-overlay");
 
@@ -2854,21 +2916,71 @@ function renderPhotoEditorGrid() {
     tempConcertImages.forEach((raw, idx) => {
         const item = normalizeConcertImage(raw);
         if (!item) return;
+
+        const thumb = document.createElement("div");
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-delete-photo";
+        delBtn.title = item.type === "video" ? "Elimina video" : "Elimina foto";
+        delBtn.textContent = "✖";
+        delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteTempPhoto(idx);
+        });
+
         if (item.type === "video") {
-            grid.innerHTML += `
-            <div class="photo-thumb-container is-video">
-                <video src="${item.url}#t=0.001" preload="metadata" muted playsinline></video>
-                <div class="thumb-video-play" aria-hidden="true">▶</div>
-                <span class="thumb-video-badge">VIDEO</span>
-                <button type="button" class="btn-delete-photo" onclick="deleteTempPhoto(${idx})" title="Elimina video">✖</button>
-            </div>`;
+            thumb.className = "photo-thumb-container is-video";
+            const vid = document.createElement("video");
+            vid.src = `${item.url}#t=0.001`;
+            vid.preload = "metadata";
+            vid.playsInline = true;
+            vid.controls = false;
+            vid.addEventListener("pause", () => thumb.classList.remove("is-playing"));
+            vid.addEventListener("ended", () => thumb.classList.remove("is-playing"));
+
+            const playOverlay = document.createElement("div");
+            playOverlay.className = "thumb-video-play";
+            playOverlay.setAttribute("aria-hidden", "true");
+            playOverlay.textContent = "▶";
+
+            const badge = document.createElement("span");
+            badge.className = "thumb-video-badge";
+            badge.textContent = "VIDEO";
+
+            thumb.appendChild(vid);
+            thumb.appendChild(playOverlay);
+            thumb.appendChild(badge);
+            thumb.appendChild(delBtn);
+
+            bindTapAndDoubleTap(thumb, {
+                onSingleTap: () => toggleInlineVideoPreview(vid, thumb),
+                onDoubleTap: () => {
+                    if (editingConcertIndex >= 0) {
+                        openMediaViewer(editingConcertIndex, idx);
+                    }
+                }
+            });
         } else {
-            grid.innerHTML += `
-            <div class="photo-thumb-container">
-                <img src="${item.url}" alt="Thumb">
-                <button type="button" class="btn-delete-photo" onclick="deleteTempPhoto(${idx})" title="Elimina foto">✖</button>
-            </div>`;
+            thumb.className = "photo-thumb-container";
+            const img = document.createElement("img");
+            img.src = item.url;
+            img.alt = "Thumb";
+
+            thumb.appendChild(img);
+            thumb.appendChild(delBtn);
+
+            bindTapAndDoubleTap(thumb, {
+                onSingleTap: () => {
+                    if (editingConcertIndex >= 0) openMediaViewer(editingConcertIndex, idx);
+                },
+                onDoubleTap: () => {
+                    if (editingConcertIndex >= 0) openMediaViewer(editingConcertIndex, idx);
+                }
+            });
         }
+
+        grid.appendChild(thumb);
     });
 }
 window.deleteTempPhoto = function(idx) {
@@ -2887,47 +2999,46 @@ document.getElementById('concert-photos-input').addEventListener('change', async
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
-    abortActiveMediaProcessing();
-    const token = mediaProcessToken;
     const btnOk = document.getElementById("btn-concert-ok");
     btnOk.disabled = true;
+    let hadSlicedVideo = false;
 
     try {
         for (let i = 0; i < files.length; i++) {
-            if (token !== mediaProcessToken) return;
             const file = files[i];
             const basePct = (i / files.length) * 100;
             const stepPct = 100 / files.length;
 
             if (isVideoFile(file)) {
-                setMediaProgress(basePct, `Compressione video ${i + 1}/${files.length}: ${file.name}`);
-                const dataUrl = await compressVideo(file, (p) => {
-                    if (token !== mediaProcessToken) return;
-                    setMediaProgress(basePct + (p / 100) * stepPct, `Compressione video ${i + 1}/${files.length}: ${file.name}`);
-                }, token);
-                if (token !== mediaProcessToken) return;
-                if (dataUrl) {
-                    tempConcertImages.push({ url: dataUrl, publicId: null, type: "video" });
+                let videoBlob = file;
+                if (file.size > MAX_VIDEO_BYTES) {
+                    videoBlob = file.slice(0, MAX_VIDEO_BYTES, file.type || "video/mp4");
+                    hadSlicedVideo = true;
+                    setMediaProgress(basePct + stepPct * 0.4, `Video tagliato a 20 MB: ${file.name}`);
+                } else {
+                    setMediaProgress(basePct + stepPct * 0.4, `Lettura video ${i + 1}/${files.length}: ${file.name}`);
                 }
+                const dataUrl = await readFileAsDataURL(videoBlob);
+                tempConcertImages.push({ url: dataUrl, publicId: null, type: "video" });
             } else {
                 setMediaProgress(basePct + stepPct * 0.4, `Ottimizzazione foto ${i + 1}/${files.length}: ${file.name}`);
                 const dataUrl = await resizeImage(file);
-                if (token !== mediaProcessToken) return;
                 tempConcertImages.push({ url: dataUrl, publicId: null, type: "image" });
             }
             renderPhotoEditorGrid();
         }
-        if (token === mediaProcessToken) {
-            setMediaProgress(100, "Elaborazione completata, puoi salvare");
-        }
+        const finalMsg = hadSlicedVideo
+            ? "Uno o più video superavano 20 MB: caricata la parte fino a 20 MB"
+            : "Elaborazione completata, puoi salvare";
+        setMediaProgress(100, finalMsg);
+    } catch (err) {
+        console.error("Errore lettura file concerto:", err);
+        alert("Impossibile leggere uno dei file selezionati.");
     } finally {
-        if (token === mediaProcessToken) {
-            cancelMediaProcess = null;
-            btnOk.disabled = false;
-            setTimeout(() => {
-                if (token === mediaProcessToken) resetMediaProgress();
-            }, 1400);
-        }
+        btnOk.disabled = false;
+        setTimeout(() => {
+            resetMediaProgress();
+        }, 2500);
         e.target.value = '';
     }
 });
