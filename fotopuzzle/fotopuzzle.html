@@ -197,7 +197,7 @@
     font-weight: 400;
   }
 
-  .nav-btn, .close-btn {
+  .nav-btn, .close-btn, .fullscreen-btn {
     position: absolute;
     background: var(--cartoon-yellow);
     border: 5px solid var(--cartoon-border-dark);
@@ -208,6 +208,24 @@
     align-items: center;
     box-shadow: 5px 5px 0px rgba(0,0,0,0.2);
     z-index: 2100;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  .nav-btn:active, .close-btn:active, .fullscreen-btn:active {
+    transform: scale(0.94);
+  }
+
+  .fullscreen-btn {
+    top: -25px;
+    left: -10px;
+    background: #fff;
+    color: #000;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    font-size: 24px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
   }
 
   .close-btn {
@@ -224,17 +242,173 @@
     font-family: 'Luckiest Guy', cursive;
   }
 
+  .nav-btn:active {
+    transform: translateY(-50%) scale(0.94);
+  }
+
   .prev-btn { left: -35px; }
   .next-btn { right: -35px; }
   .hidden { visibility: hidden; pointer-events: none; }
+
+  /* --- MODAL SCHERMO INTERO --- */
+  .modal.fullscreen-mode {
+    padding: 0;
+    background-color: #000;
+    backdrop-filter: none;
+  }
+
+  .modal.fullscreen-mode .modal-content {
+    animation: none;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    padding: 58px 16px 14px;
+    background-color: #000;
+    box-shadow: none !important;
+    justify-content: center;
+    align-items: center;
+    touch-action: none;
+  }
+
+  .modal.fullscreen-mode .modal-img {
+    max-width: calc(100vw - 120px);
+    max-height: calc(100vh - 80px);
+    border-width: 3px;
+    border-radius: 14px;
+  }
+
+  /* Barra titolo superiore in linea con la X di chiusura */
+  .modal.fullscreen-mode .modal-title {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    right: 60px;
+    height: 40px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: clamp(1.05rem, 2.5vw, 1.5rem);
+    color: #fff;
+    -webkit-text-stroke: 0.4px #000;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .modal.fullscreen-mode .modal-caption {
+    display: inline;
+    color: #ddd;
+    margin-top: 0;
+    font-size: 0.72em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-text-stroke: 0;
+  }
+
+  .modal.fullscreen-mode .close-btn {
+    display: none;
+  }
+
+  .modal.fullscreen-mode .fullscreen-btn {
+    top: 10px;
+    left: auto;
+    right: 12px;
+    transform: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #ff4747;
+    font-size: 38px;
+    line-height: 1;
+    box-shadow: none;
+  }
+
+  .modal.fullscreen-mode .fullscreen-btn:active {
+    transform: scale(0.9);
+  }
+
+  .modal.fullscreen-mode .nav-btn {
+    width: 56px;
+    height: 56px;
+    border-width: 3px;
+    font-size: 28px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  }
+
+  .modal.fullscreen-mode .prev-btn {
+    left: 14px;
+  }
+
+  .modal.fullscreen-mode .next-btn {
+    right: 14px;
+  }
+
+  /* Fallback CSS per forzare landscape su dispositivi mobili in portrait quando il browser non supporta orientation.lock */
+  .modal.fullscreen-mode.force-landscape .modal-content {
+    width: 100vh;
+    height: 100vw;
+    padding: 52px 14px 12px;
+    transform: rotate(90deg);
+    transform-origin: center center;
+  }
+
+  .modal.fullscreen-mode.force-landscape .modal-img {
+    max-width: calc(100vh - 110px);
+    max-height: calc(100vw - 70px);
+  }
 
   @media (max-width: 850px) {
     .nav-btn { width: 45px; height: 45px; font-size: 22px; }
     .prev-btn { left: -5px; }
     .next-btn { right: -5px; }
+    .fullscreen-btn { width: 45px; height: 45px; font-size: 20px; top: -20px; left: -5px; }
+    .close-btn { width: 45px; height: 45px; font-size: 26px; top: -20px; right: -5px; }
     .collage-container { border-width: 6px; }
     .modal-content { border-width: 5px; width: 94%; }
     .modal-title { font-size: 1.4em; }
+
+    .modal.fullscreen-mode .modal-content {
+      padding: 52px 12px 10px;
+    }
+
+    .modal.fullscreen-mode .modal-title {
+      top: 8px;
+      left: 14px;
+      right: 54px;
+      height: 36px;
+      font-size: 1.05rem;
+      letter-spacing: 0.5px;
+    }
+
+    .modal.fullscreen-mode .modal-caption {
+      font-size: 0.75em;
+    }
+
+    .modal.fullscreen-mode .fullscreen-btn {
+      top: 8px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      font-size: 34px;
+    }
+
+    .modal.fullscreen-mode .nav-btn {
+      width: 44px;
+      height: 44px;
+      font-size: 22px;
+    }
+
+    .modal.fullscreen-mode .prev-btn { left: 10px; }
+    .modal.fullscreen-mode .next-btn { right: 10px; }
   }
 
   /* --- FOOTER --- */
@@ -263,8 +437,11 @@
 
 <div id="puzzles-container"></div>
 
-<div id="photo-modal" class="modal" onclick="if(event.target == this) closeModal()">
+<div id="photo-modal" class="modal" onclick="if(event.target == this && !isFullscreenActive()) closeModal()">
   <div class="modal-content" id="modal-content-box">
+    <button type="button" id="fullscreen-btn" class="fullscreen-btn" onclick="toggleFullscreen()" title="Schermo intero" aria-label="Schermo intero">
+      <span id="fullscreen-icon">&#x26F6;</span>
+    </button>
     <div class="close-btn" onclick="closeModal()">&times;</div>
     <div id="prev-btn" class="nav-btn prev-btn" onclick="navigate(-1)">&#10094;</div>
     <div id="next-btn" class="nav-btn next-btn" onclick="navigate(1)">&#10095;</div>
@@ -292,6 +469,8 @@
   const modalTitle = document.getElementById('modal-title');
   const prevBtn = document.getElementById('prev-btn');
   const nextBtn = document.getElementById('next-btn');
+  const fullscreenBtn = document.getElementById('fullscreen-btn');
+  const fullscreenIcon = document.getElementById('fullscreen-icon');
 
   const puzzleColors = {
     1: '#00008b',
@@ -318,8 +497,170 @@
   let currentPuzzleId = null;
   let currentIndex = -1;
   let modalHistoryEntryPushed = false;
+  let manualFullscreenFallback = false;
+  let orientationLocked = false;
+
+  function isNativeFullscreen() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
+  function isFullscreenActive() {
+    return isNativeFullscreen() || manualFullscreenFallback;
+  }
+
+  function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia('(max-width: 850px)').matches;
+  }
+
+  function updateFullscreenUI(active) {
+    modal.classList.toggle('fullscreen-mode', active);
+    if (active) {
+      fullscreenIcon.innerHTML = '&times;';
+      fullscreenBtn.title = 'Chiudi schermo intero';
+      fullscreenBtn.setAttribute('aria-label', 'Chiudi schermo intero');
+      modalBox.style.boxShadow = 'none';
+      updateLandscapeFallback();
+    } else {
+      fullscreenIcon.innerHTML = '&#x26F6;';
+      fullscreenBtn.title = 'Schermo intero';
+      fullscreenBtn.setAttribute('aria-label', 'Schermo intero');
+      modal.classList.remove('force-landscape');
+      if (currentPuzzleId && puzzleColors[currentPuzzleId]) {
+        modalBox.style.boxShadow = `20px 20px 0px ${puzzleColors[currentPuzzleId]}`;
+      }
+    }
+  }
+
+  function updateLandscapeFallback() {
+    if (!isFullscreenActive() || !isMobileDevice()) {
+      modal.classList.remove('force-landscape');
+      return;
+    }
+    const isPortrait = window.innerHeight > window.innerWidth;
+    modal.classList.toggle('force-landscape', !orientationLocked && isPortrait);
+  }
+
+  async function lockLandscapeIfMobile() {
+    orientationLocked = false;
+    if (!isMobileDevice()) return;
+
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        await screen.orientation.lock('landscape');
+        orientationLocked = true;
+      }
+    } catch (_) {
+      orientationLocked = false;
+    }
+    updateLandscapeFallback();
+  }
+
+  function unlockOrientationIfNeeded() {
+    orientationLocked = false;
+    try {
+      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+        screen.orientation.unlock();
+      }
+    } catch (_) {}
+  }
+
+  async function enterFullscreen() {
+    if (currentPuzzleId === null || currentIndex < 0) return;
+
+    manualFullscreenFallback = true;
+    updateFullscreenUI(true);
+
+    const requestFs =
+      modal.requestFullscreen ||
+      modal.webkitRequestFullscreen ||
+      modal.mozRequestFullScreen ||
+      modal.msRequestFullscreen;
+
+    if (requestFs) {
+      try {
+        await requestFs.call(modal);
+      } catch (_) {
+        // Rimane attivo il fallback CSS fullscreen-mode
+      }
+    }
+
+    await lockLandscapeIfMobile();
+  }
+
+  async function exitFullscreen() {
+    manualFullscreenFallback = false;
+    unlockOrientationIfNeeded();
+
+    if (isNativeFullscreen()) {
+      const exitFs =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.mozCancelFullScreen ||
+        document.msExitFullscreen;
+      if (exitFs) {
+        try {
+          await exitFs.call(document);
+        } catch (_) {}
+      }
+    }
+
+    updateFullscreenUI(false);
+    if (modal.style.display === 'flex') {
+      updateModalContent();
+    }
+  }
+
+  function toggleFullscreen() {
+    if (isFullscreenActive()) {
+      exitFullscreen();
+    } else {
+      enterFullscreen();
+    }
+  }
+
+  function handleFullscreenChange() {
+    const nativeActive = isNativeFullscreen();
+    if (!nativeActive && manualFullscreenFallback) {
+      manualFullscreenFallback = false;
+      unlockOrientationIfNeeded();
+    }
+    updateFullscreenUI(nativeActive || manualFullscreenFallback);
+    if (modal.style.display === 'flex') {
+      updateModalContent();
+    }
+  }
+
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+  document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+  document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+  window.addEventListener('orientationchange', () => {
+    setTimeout(updateLandscapeFallback, 150);
+  });
 
   function closeModal(removeHistoryEntry = true) {
+    if (isFullscreenActive()) {
+      manualFullscreenFallback = false;
+      unlockOrientationIfNeeded();
+      if (isNativeFullscreen()) {
+        const exitFs =
+          document.exitFullscreen ||
+          document.webkitExitFullscreen ||
+          document.mozCancelFullScreen ||
+          document.msExitFullscreen;
+        if (exitFs) {
+          try { exitFs.call(document); } catch (_) {}
+        }
+      }
+      updateFullscreenUI(false);
+    }
+
     modal.style.display = 'none';
     document.body.style.overflow = 'auto';
 
@@ -334,7 +675,7 @@
     closeModal(false);
   });
 
-  /* --- GESTIONE SWIPE TOUCH SOLO MOBILE --- */
+  /* --- GESTIONE SWIPE TOUCH SOLO MOBILE (ANCHE IN FULLSCREEN / ROTATO) --- */
   let touchStartX = 0;
   let touchStartY = 0;
 
@@ -347,8 +688,16 @@
     const touchEndX = e.changedTouches[0].screenX;
     const touchEndY = e.changedTouches[0].screenY;
     
-    const diffX = touchEndX - touchStartX;
-    const diffY = touchEndY - touchStartY;
+    let diffX = touchEndX - touchStartX;
+    let diffY = touchEndY - touchStartY;
+
+    // Se è attivo il fallback CSS ruotato di 90deg, l'asse orizzontale logico corrisponde a Y
+    if (modal.classList.contains('force-landscape')) {
+      const rotatedX = diffY;
+      const rotatedY = -diffX;
+      diffX = rotatedX;
+      diffY = rotatedY;
+    }
 
     // Richiede uno spostamento orizzontale maggiore di quello verticale e superiore a 40px
     if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
@@ -421,6 +770,7 @@
   function openModal(puzzleId, index) {
     currentPuzzleId = puzzleId;
     currentIndex = index;
+    updateFullscreenUI(false);
     updateModalContent();
     if (!modalHistoryEntryPushed) {
       history.pushState({ fotopuzzleModal: true }, '', location.href);
@@ -435,7 +785,11 @@
     const photo = data.photos[currentIndex];
     const color = puzzleColors[currentPuzzleId];
 
-    modalBox.style.boxShadow = `20px 20px 0px ${color}`;
+    if (!isFullscreenActive()) {
+      modalBox.style.boxShadow = `20px 20px 0px ${color}`;
+    } else {
+      modalBox.style.boxShadow = 'none';
+    }
     modalImg.src = `imm/fotopuzzle${currentPuzzleId}/${photo.number}_${photo.title}.jpg`;
     
     let rawTitle = photo.title;

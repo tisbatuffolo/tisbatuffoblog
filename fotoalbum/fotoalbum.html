@@ -1134,7 +1134,8 @@
     isVideoForceRotated = false;
     const rotateBtn = document.getElementById('btn-force-rotate');
     if (rotateBtn) rotateBtn.classList.remove('active');
-    videoControls.classList.add('show'); 
+    clearTimeout(videoControlsTimeout);
+    videoControls.classList.remove('show');
 
     const isMobile = window.matchMedia("(pointer: coarse)").matches;
 
@@ -1193,7 +1194,7 @@
       }, 350);
     }
 
-    startVideoControlsTimeout();
+    // I controlli restano nascosti fino al primo tap sul video.
   }
 
   function toggleVideoPlay(e) {
@@ -1309,6 +1310,7 @@
     albumAudio.load();
     videoLightbox.classList.remove('active');
     videoLightbox.classList.remove('force-rotate');
+    videoControls.classList.remove('show');
     isVideoForceRotated = false;
     const rotateBtn = document.getElementById('btn-force-rotate');
     if (rotateBtn) rotateBtn.classList.remove('active');
