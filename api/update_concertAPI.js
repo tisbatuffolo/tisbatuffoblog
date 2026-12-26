@@ -3,7 +3,6 @@ import { Redis } from "@upstash/redis";
 
 const REDIS_KEY = "pandamusic:concerts";
 const CLOUDINARY_FOLDER = "SbatuffoBlog/pandamusic/img";
-
 const CLOUD_NAME_DEFAULT = "qq5jzhsp";
 
 function makeSeedImages(concertoId, count) {
@@ -13,6 +12,7 @@ function makeSeedImages(concertoId, count) {
     return {
       url: `https://res.cloudinary.com/${CLOUD_NAME_DEFAULT}/image/upload/${fileName}.jpg`,
       publicId: fileName,
+      type: "image",
     };
   });
 }
@@ -76,32 +76,60 @@ function signCloudinary(params, apiSecret) {
   return crypto.createHash("sha1").update(payload).digest("hex");
 }
 
+function inferMediaType(url = "", explicitType = "") {
+  if (explicitType === "video" || explicitType === "image") return explicitType;
+  if (url.startsWith("data:video/") || url.includes("/video/upload/")) return "video";
+  if (/\.(mp4|avi|mov|webm|mkv|m4v|3gp|ogv)(\?|#|$)/i.test(url)) return "video";
+  return "image";
+}
+
 function normalizeImageEntry(img) {
   if (!img) return null;
   if (typeof img === "string") {
-    return { url: img, publicId: null };
+    return { url: img, publicId: null, type: inferMediaType(img) };
   }
   if (typeof img === "object" && img.url) {
-    return { url: img.url, publicId: img.publicId || null };
+    return {
+      url: img.url,
+      publicId: img.publicId || null,
+      type: inferMediaType(img.url, img.type || img.resourceType),
+    };
   }
   return null;
 }
 
-async function destroyCloudinaryImage(publicId, cloudName, apiKey, apiSecret) {
-  if (!publicId || !apiKey || !apiSecret) return;
+function normalizeRemovedEntry(entry) {
+  if (!entry) return null;
+  if (typeof entry === "string") {
+    return { publicId: entry, type: "image" };
+  }
+  if (typeof entry === "object" && entry.publicId) {
+    return {
+      publicId: entry.publicId,
+      type: entry.type === "video" ? "video" : "image",
+    };
+  }
+  return null;
+}
+
+async function destroyCloudinaryAsset(entry, cloudName, apiKey, apiSecret) {
+  const target = normalizeRemovedEntry(entry);
+  if (!target?.publicId || !apiKey || !apiSecret) return;
+
+  const resourceType = target.type === "video" ? "video" : "image";
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = signCloudinary(
-    { public_id: publicId, timestamp: String(timestamp) },
+    { public_id: target.publicId, timestamp: String(timestamp) },
     apiSecret
   );
 
   const destroyRes = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`,
+    `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/destroy`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        public_id: publicId,
+        public_id: target.publicId,
         api_key: apiKey,
         timestamp,
         signature,
@@ -110,15 +138,16 @@ async function destroyCloudinaryImage(publicId, cloudName, apiKey, apiSecret) {
   );
   if (!destroyRes.ok) {
     const errText = await destroyRes.text();
-    console.warn("Errore destroy immagine Cloudinary:", errText);
+    console.warn(`Errore destroy ${resourceType} Cloudinary:`, errText);
   }
 }
 
-async function uploadCloudinaryImage(dataUrl, concertId, index, cloudName, apiKey, apiSecret) {
+async function uploadCloudinaryMedia(dataUrl, mediaType, concertId, index, cloudName, apiKey, apiSecret) {
   if (!apiKey || !apiSecret) {
     throw new Error("Configurazione Cloudinary mancante.");
   }
 
+  const resourceType = mediaType === "video" ? "video" : "image";
   const publicId = `${concertId}_${Date.now()}_${index}`;
   const timestamp = Math.floor(Date.now() / 1000);
 
@@ -131,7 +160,7 @@ async function uploadCloudinaryImage(dataUrl, concertId, index, cloudName, apiKe
   const signature = signCloudinary(paramsToSign, apiSecret);
 
   const uploadRes = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -150,12 +179,13 @@ async function uploadCloudinaryImage(dataUrl, concertId, index, cloudName, apiKe
   const uploadData = await uploadRes.json();
   if (!uploadRes.ok) {
     const msg = uploadData?.error?.message || JSON.stringify(uploadData);
-    throw new Error(`Errore caricamento immagine su Cloudinary: ${msg}`);
+    throw new Error(`Errore caricamento ${resourceType} su Cloudinary: ${msg}`);
   }
 
   return {
     url: uploadData.secure_url,
     publicId: uploadData.public_id,
+    type: resourceType,
   };
 }
 
@@ -205,15 +235,14 @@ export default async function handler(req, res) {
     const currentConcerts = await readConcerts(client);
     const body = req.body || {};
 
-    // Elimina un singolo concerto e le sue foto su Cloudinary
     if (body.action === "delete" && body.id) {
       const target = currentConcerts.find((c) => c.id === body.id);
       if (target && Array.isArray(target.images)) {
         for (const rawImg of target.images) {
           const img = normalizeImageEntry(rawImg);
           if (img?.publicId) {
-            await destroyCloudinaryImage(
-              img.publicId,
+            await destroyCloudinaryAsset(
+              img,
               CLOUD_NAME,
               CLOUDINARY_API_KEY,
               CLOUDINARY_API_SECRET
@@ -231,7 +260,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Salva / aggiorna un singolo concerto (gestendo upload nuove foto base64 e delete foto rimosse)
     if (body.action === "save" && body.concert) {
       const incoming = body.concert;
       if (!incoming.id || !incoming.title || !incoming.location || !incoming.date) {
@@ -246,9 +274,14 @@ export default async function handler(req, res) {
         const rawUrl = typeof item === "string" ? item : item?.url;
         if (!rawUrl) continue;
 
-        if (rawUrl.startsWith("data:image/")) {
-          const uploaded = await uploadCloudinaryImage(
+        const isDataImage = rawUrl.startsWith("data:image/");
+        const isDataVideo = rawUrl.startsWith("data:video/");
+
+        if (isDataImage || isDataVideo) {
+          const mediaType = isDataVideo ? "video" : "image";
+          const uploaded = await uploadCloudinaryMedia(
             rawUrl,
+            mediaType,
             incoming.id,
             i,
             CLOUD_NAME,
@@ -257,20 +290,17 @@ export default async function handler(req, res) {
           );
           processedImages.push(uploaded);
         } else {
-          processedImages.push({
-            url: rawUrl,
-            publicId: typeof item === "object" ? item.publicId || null : null,
-          });
+          const normalized = normalizeImageEntry(item);
+          if (normalized) processedImages.push(normalized);
         }
       }
 
-      // Cancella da Cloudinary eventuali foto rimosse
-      const removedPublicIds = Array.isArray(body.removedPublicIds)
+      const removedEntries = Array.isArray(body.removedPublicIds)
         ? body.removedPublicIds
         : [];
-      for (const pubId of removedPublicIds) {
-        await destroyCloudinaryImage(
-          pubId,
+      for (const entry of removedEntries) {
+        await destroyCloudinaryAsset(
+          entry,
           CLOUD_NAME,
           CLOUDINARY_API_KEY,
           CLOUDINARY_API_SECRET
@@ -301,7 +331,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Fallback retrocompatibile se arriva direttamente l'array completo
     if (Array.isArray(body)) {
       await client.set(REDIS_KEY, body);
       return res.status(200).json({
