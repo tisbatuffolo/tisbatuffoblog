@@ -1097,22 +1097,53 @@
   
   let isAudioMuted = false;
   let videoControlsTimeout = null;
+  let videoPlaybackRequestId = 0;
+  let videoPlaybackStartedRequestId = 0;
+  let videoPlaybackReadyToStart = false;
+  let videoCanPlay = false;
 
   albumAudio.onerror = () => {
     console.warn("Soundtrack non trovata o errore di caricamento, proseguo solo con il video.");
     albumAudio.src = "";
   };
 
+  async function executeVideoPlayback(requestId) {
+    if (requestId !== videoPlaybackRequestId || videoPlaybackStartedRequestId === requestId) return;
+    videoPlaybackStartedRequestId = requestId;
+
+    try {
+      await albumVideo.play();
+      if (requestId !== videoPlaybackRequestId) return;
+      if (albumAudio.src) {
+        albumAudio.currentTime = albumVideo.currentTime;
+        await albumAudio.play();
+      }
+    } catch (err) {
+      if (requestId === videoPlaybackRequestId) videoPlaybackStartedRequestId = 0;
+      console.warn("Errore di riproduzione:", err);
+    }
+  }
+
   async function playVideo(albumId, e) {
     if(e) e.stopPropagation();
     const album = albums.find(a => a.id === albumId);
     if(!album || !album.videoPath) return;
+
+    const requestId = ++videoPlaybackRequestId;
+    videoPlaybackStartedRequestId = 0;
+    videoPlaybackReadyToStart = false;
+    videoCanPlay = false;
     
     albumVideo.pause();
     albumAudio.pause();
     
     albumVideo.src = album.videoPath;
     albumVideo.muted = true; 
+    albumVideo.oncanplay = () => {
+      if (requestId !== videoPlaybackRequestId) return;
+      videoCanPlay = true;
+      if (videoPlaybackReadyToStart) executeVideoPlayback(requestId);
+    };
     albumVideo.load();
     
     isAudioMuted = false;
@@ -1165,34 +1196,16 @@
       }
     }
     
-    // Funzione ottimizzata per avviare la riproduzione in modo stabile su Samsung e Realme
-    const executePlay = async () => {
-      try {
-        await albumVideo.play();
-        if (albumAudio.src) {
-          albumAudio.currentTime = albumVideo.currentTime;
-          await albumAudio.play();
-        }
-      } catch (err) {
-        console.warn("Errore di riproduzione:", err);
-      }
-    };
-
-    // Attende che il video sia pronto per evitare lo schermo nero sui dispositivi aggiornati
-    if (albumVideo.readyState >= 3) {
-      executePlay();
-    } else {
-      albumVideo.oncanplay = () => {
-        albumVideo.oncanplay = null;
-        executePlay();
-      };
-      // Fallback di sicurezza in caso di ritardi dell'evento
-      setTimeout(() => {
-        if (albumVideo.paused) {
-          executePlay();
-        }
-      }, 350);
+    videoPlaybackReadyToStart = true;
+    if (videoCanPlay || albumVideo.readyState >= 2) {
+      executeVideoPlayback(requestId);
     }
+
+    setTimeout(() => {
+      if (requestId === videoPlaybackRequestId && albumVideo.paused) {
+        executeVideoPlayback(requestId);
+      }
+    }, 350);
 
     // I controlli restano nascosti fino al primo tap sul video.
   }
@@ -1302,6 +1315,10 @@
 
   function closeVideo(e, removeHistoryEntry = true) {
     if(e) e.stopPropagation();
+    videoPlaybackRequestId++;
+    videoPlaybackReadyToStart = false;
+    videoCanPlay = false;
+    albumVideo.oncanplay = null;
     try { albumVideo.pause(); } catch(err) {}
     try { albumAudio.pause(); } catch(err) {}
     albumVideo.removeAttribute('src'); 
