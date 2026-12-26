@@ -102,6 +102,7 @@ header { background: #fff; padding: 25px 10px 10px; text-align: center; position
 
 .grid-mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px; }
 .card-mini { position: relative; cursor: pointer; border: 4px solid #eee; border-radius: 15px; overflow: hidden; background: #fff; text-align: center; padding: 10px; transition: transform 0.2s, box-shadow 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+.card-mini-dark-outline { border-color: #888; }
 .card-mini:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
 .card-image { position: relative; width: 100%; aspect-ratio: 1; margin-bottom: 12px; }
 .card-mini img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
@@ -685,8 +686,10 @@ function initApp() {
 function renderGrid(k, items) {
     const g = document.getElementById(`grid-${k}`);
     if (!g) return;
+    const darkOutlineCategories = ['gazy', 'progetto', 'cameretta', 'konad'];
     items.forEach((it, idx) => {
-        const d = document.createElement('div'); d.className = 'card-mini';
+        const d = document.createElement('div');
+        d.className = `card-mini${darkOutlineCategories.includes(k) ? ' card-mini-dark-outline' : ''}`;
         if (it.room) { d.setAttribute('data-room', it.room); d.style.backgroundColor = roomColors[it.room]; }
         d.onclick = () => { isSpecialMode = false; openModal(items, idx); };
         
