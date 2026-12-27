@@ -1137,123 +1137,183 @@
   let videoPlaybackReadyToStart = false;
   let videoCanPlay = false;
 
+  let audioUnlockedByGesture = false;
+
   albumAudio.onerror = () => {
     console.warn("Soundtrack non trovata o errore di caricamento, proseguo solo con il video.");
-    albumAudio.src = "";
+    albumAudio.removeAttribute("src");
   };
 
-  async function executeVideoPlayback(requestId) {
-    if (requestId !== videoPlaybackRequestId || videoPlaybackStartedRequestId === requestId) return;
-    videoPlaybackStartedRequestId = requestId;
-
-    try {
-      await albumVideo.play();
-      if (requestId !== videoPlaybackRequestId) return;
-      if (albumAudio.src) {
-        albumAudio.currentTime = albumVideo.currentTime;
-        await albumAudio.play();
-      }
-    } catch (err) {
-      if (requestId === videoPlaybackRequestId) videoPlaybackStartedRequestId = 0;
-      console.warn("Errore di riproduzione:", err);
+  function syncAudioToVideo(forcePlay = false) {
+    if (!albumAudio.src || albumAudio.error) return;
+    const diff = Math.abs(albumAudio.currentTime - albumVideo.currentTime);
+    if (diff > 0.25) {
+      try { albumAudio.currentTime = albumVideo.currentTime; } catch (e) {}
+    }
+    if ((forcePlay || !albumVideo.paused) && albumAudio.paused && !isAudioMuted) {
+      albumAudio.play().catch(() => {});
     }
   }
 
+  async function executeVideoPlayback(requestId) {
+    if (requestId !== videoPlaybackRequestId) return;
+    if (videoPlaybackStartedRequestId === requestId && !albumVideo.paused) return;
+    videoPlaybackStartedRequestId = requestId;
+
+    // 1. Tentativo diretto con audio (quando il gesto utente è valido)
+    try {
+      albumVideo.muted = false;
+      await albumVideo.play();
+      if (requestId !== videoPlaybackRequestId) return;
+      audioUnlockedByGesture = true;
+      syncAudioToVideo(true);
+      return;
+    } catch (err) {
+      if (requestId !== videoPlaybackRequestId) return;
+    }
+
+    // 2. Fallback immediato mutato per Chrome/Android/WebView (Realme) molto restrittivi
+    try {
+      albumVideo.muted = true;
+      await albumVideo.play();
+      if (requestId !== videoPlaybackRequestId) return;
+      // Se l'audio esterno è consentito dal gesto, proviamo a farlo partire comunque
+      if (albumAudio.src && !isAudioMuted) {
+        albumAudio.currentTime = albumVideo.currentTime;
+        albumAudio.play().then(() => {
+          audioUnlockedByGesture = true;
+        }).catch(() => {});
+      }
+    } catch (err2) {
+      if (requestId === videoPlaybackRequestId) {
+        videoPlaybackStartedRequestId = 0;
+        console.warn("Errore di riproduzione video:", err2);
+      }
+    }
+  }
+
+  function applyLandscapeOrientationAsync(rotateBtn) {
+    const isMobile = window.matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!isMobile) return;
+
+    const target = videoLightbox;
+    const fsPromise = (async () => {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (target.requestFullscreen) {
+            await target.requestFullscreen({ navigationUI: "hide" }).catch(() => target.requestFullscreen());
+          } else if (target.webkitRequestFullscreen) {
+            target.webkitRequestFullscreen();
+          }
+        }
+      } catch (err) {}
+    })();
+
+    fsPromise.finally(async () => {
+      let nativeLockOk = false;
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          await screen.orientation.lock("landscape");
+          nativeLockOk = true;
+        }
+      } catch (err) {}
+
+      if (!nativeLockOk && videoLightbox.classList.contains("active")) {
+        videoLightbox.classList.add("force-rotate");
+        isVideoForceRotated = true;
+        if (rotateBtn) rotateBtn.classList.add("active");
+      } else if (nativeLockOk) {
+        videoLightbox.classList.remove("force-rotate");
+        isVideoForceRotated = false;
+        if (rotateBtn) rotateBtn.classList.remove("active");
+      }
+    });
+  }
+
   async function playVideo(albumId, e) {
-    if(e) e.stopPropagation();
+    if (e) e.stopPropagation();
     const album = albums.find(a => a.id === albumId);
-    if(!album || !album.videoPath) return;
+    if (!album || !album.videoPath) return;
 
     const requestId = ++videoPlaybackRequestId;
     videoPlaybackStartedRequestId = 0;
-    videoPlaybackReadyToStart = false;
+    videoPlaybackReadyToStart = true;
     videoCanPlay = false;
-    
+
     albumVideo.pause();
     albumAudio.pause();
-    
+
+    // Apri subito il lightbox nero e mostra i controlli
+    openViewerWithHistory("video");
+    videoLightbox.classList.add("active");
+    videoLightbox.classList.remove("force-rotate");
+    isVideoForceRotated = false;
+    const rotateBtn = document.getElementById("btn-force-rotate");
+    if (rotateBtn) rotateBtn.classList.remove("active");
+    clearTimeout(videoControlsTimeout);
+    videoControls.classList.add("show");
+    startVideoControlsTimeout();
+
+    // Reset stato audio
+    isAudioMuted = false;
+    albumAudio.muted = false;
+    albumAudio.preload = "auto";
+    if (audioOnIcon) audioOnIcon.style.display = "block";
+    if (audioOffIcon) audioOffIcon.style.display = "none";
+    if (btnToggleAudio) btnToggleAudio.classList.remove("active");
+
+    // Prepara video e soundtrack
+    albumVideo.preload = "auto";
+    albumVideo.autoplay = true;
     albumVideo.src = album.videoPath;
-    albumVideo.muted = true; 
+    albumVideo.onloadedmetadata = () => {
+      if (requestId !== videoPlaybackRequestId) return;
+      if (albumVideo.paused) executeVideoPlayback(requestId);
+    };
     albumVideo.oncanplay = () => {
       if (requestId !== videoPlaybackRequestId) return;
       videoCanPlay = true;
-      if (videoPlaybackReadyToStart) executeVideoPlayback(requestId);
+      if (videoPlaybackReadyToStart && albumVideo.paused) {
+        executeVideoPlayback(requestId);
+      }
     };
     albumVideo.load();
-    
-    isAudioMuted = false;
-    albumAudio.muted = false;
-    if (audioOnIcon) audioOnIcon.style.display = 'block';
-    if (audioOffIcon) audioOffIcon.style.display = 'none';
-    if (btnToggleAudio) btnToggleAudio.classList.remove('active');
 
     if (album.soundtrackPath) {
       albumAudio.src = album.soundtrackPath;
       albumAudio.load();
     } else {
-      albumAudio.src = "";
+      albumAudio.removeAttribute("src");
     }
 
-    openViewerWithHistory('video');
-    videoLightbox.classList.add('active');
-    videoLightbox.classList.remove('force-rotate');
-    isVideoForceRotated = false;
-    const rotateBtn = document.getElementById('btn-force-rotate');
-    if (rotateBtn) rotateBtn.classList.remove('active');
-    clearTimeout(videoControlsTimeout);
-    videoControls.classList.remove('show');
+    // Avvio immediato nel gesto utente
+    executeVideoPlayback(requestId);
 
-    const isMobile = window.matchMedia("(pointer: coarse)").matches;
+    // Fullscreen + landscape in parallelo senza bloccare il primo frame
+    applyLandscapeOrientationAsync(rotateBtn);
 
-    try {
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-        if (videoLightbox.requestFullscreen) {
-          await videoLightbox.requestFullscreen();
-        } else if (videoLightbox.webkitRequestFullscreen) {
-          videoLightbox.webkitRequestFullscreen();
+    // Retry scaglionati per connessioni mobili / Realme lente
+    [300, 900, 1800].forEach(delay => {
+      setTimeout(() => {
+        if (requestId === videoPlaybackRequestId && videoLightbox.classList.contains("active") && albumVideo.paused) {
+          videoPlaybackStartedRequestId = 0;
+          executeVideoPlayback(requestId);
         }
-      }
-    } catch (err) {}
-
-    if (isMobile) {
-      let nativeLockOk = false;
-      try {
-        if (screen.orientation && typeof screen.orientation.lock === 'function') {
-          await screen.orientation.lock('landscape');
-          nativeLockOk = true;
-        }
-      } catch (err) {}
-      
-      if (!nativeLockOk) {
-        videoLightbox.classList.add('force-rotate');
-        isVideoForceRotated = true;
-        if (rotateBtn) rotateBtn.classList.add('active');
-      }
-    }
-    
-    videoPlaybackReadyToStart = true;
-    if (videoCanPlay || albumVideo.readyState >= 2) {
-      executeVideoPlayback(requestId);
-    }
-
-    setTimeout(() => {
-      if (requestId === videoPlaybackRequestId && albumVideo.paused) {
-        executeVideoPlayback(requestId);
-      }
-    }, 350);
+      }, delay);
+    });
   }
 
   function toggleVideoPlay(e) {
-    if(e) e.stopPropagation();
+    if (e) e.stopPropagation();
     if (albumVideo.paused) {
-      albumVideo.play().catch(() => {});
-      if (albumAudio.src) {
-        albumAudio.currentTime = albumVideo.currentTime;
-        albumAudio.play().catch(() => {});
-      }
+      albumVideo.play().catch(() => {
+        albumVideo.muted = true;
+        albumVideo.play().catch(() => {});
+      });
+      syncAudioToVideo(true);
     } else {
       albumVideo.pause();
-      if (albumAudio.src) {
+      if (albumAudio.src && !albumAudio.paused) {
         albumAudio.pause();
       }
     }
@@ -1261,34 +1321,41 @@
   }
 
   function toggleAudio(e) {
-    if(e) e.stopPropagation();
+    if (e) e.stopPropagation();
     isAudioMuted = !isAudioMuted;
     albumAudio.muted = isAudioMuted;
-    
+    if (!isAudioMuted) {
+      // Se l'utente tocca l'audio, sblocchiamo anche il video se era in fallback mutato
+      albumVideo.muted = false;
+      syncAudioToVideo(true);
+    }
+
     if (isAudioMuted) {
-      audioOnIcon.style.display = 'none';
-      audioOffIcon.style.display = 'block';
-      btnToggleAudio.classList.add('active');
+      audioOnIcon.style.display = "none";
+      audioOffIcon.style.display = "block";
+      btnToggleAudio.classList.add("active");
     } else {
-      audioOnIcon.style.display = 'block';
-      audioOffIcon.style.display = 'none';
-      btnToggleAudio.classList.remove('active');
+      audioOnIcon.style.display = "block";
+      audioOffIcon.style.display = "none";
+      btnToggleAudio.classList.remove("active");
     }
     startVideoControlsTimeout();
   }
 
-  albumVideo.addEventListener('play', () => {
-    videoPlayIcon.style.display = 'none';
-    videoPauseIcon.style.display = 'block';
-    if (albumAudio.src && albumAudio.paused) {
-      albumAudio.currentTime = albumVideo.currentTime;
-      albumAudio.play().catch(() => {});
-    }
+  albumVideo.addEventListener("playing", () => {
+    videoPlayIcon.style.display = "none";
+    videoPauseIcon.style.display = "block";
+    syncAudioToVideo(true);
   });
-  
-  albumVideo.addEventListener('pause', () => {
-    videoPlayIcon.style.display = 'block';
-    videoPauseIcon.style.display = 'none';
+
+  albumVideo.addEventListener("play", () => {
+    videoPlayIcon.style.display = "none";
+    videoPauseIcon.style.display = "block";
+  });
+
+  albumVideo.addEventListener("pause", () => {
+    videoPlayIcon.style.display = "block";
+    videoPauseIcon.style.display = "none";
     if (albumAudio.src && !albumAudio.paused) {
       albumAudio.pause();
     }
