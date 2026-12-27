@@ -142,35 +142,59 @@ async function destroyCloudinaryAsset(entry, cloudName, apiKey, apiSecret) {
   }
 }
 
-async function uploadCloudinaryMedia(dataUrl, mediaType, concertId, index, cloudName, apiKey, apiSecret) {
+function buildDirectUploadSignature(concertId, mediaType, index, cloudName, apiKey, apiSecret) {
   if (!apiKey || !apiSecret) {
     throw new Error("Configurazione Cloudinary mancante.");
   }
 
+  const safeConcertId = String(concertId || "concerto").replace(/[^a-zA-Z0-9_-]/g, "_");
   const resourceType = mediaType === "video" ? "video" : "image";
-  const publicId = `${concertId}_${Date.now()}_${index}`;
+  const assetFolder = `${CLOUDINARY_FOLDER}/${safeConcertId}`;
+  const publicId = `${safeConcertId}_${Date.now()}_${index}`;
   const timestamp = Math.floor(Date.now() / 1000);
 
   const paramsToSign = {
-    asset_folder: `${CLOUDINARY_FOLDER}/${concertId}`,
+    asset_folder: assetFolder,
     overwrite: "true",
     public_id: publicId,
     timestamp: String(timestamp),
   };
   const signature = signCloudinary(paramsToSign, apiSecret);
 
+  return {
+    cloudName,
+    apiKey,
+    resourceType,
+    assetFolder,
+    publicId,
+    overwrite: "true",
+    timestamp,
+    signature,
+  };
+}
+
+async function uploadCloudinaryMedia(dataUrl, mediaType, concertId, index, cloudName, apiKey, apiSecret) {
+  const sig = buildDirectUploadSignature(
+    concertId,
+    mediaType,
+    index,
+    cloudName,
+    apiKey,
+    apiSecret
+  );
+
   const uploadRes = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
+    `https://api.cloudinary.com/v1_1/${cloudName}/${sig.resourceType}/upload`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         file: dataUrl,
-        api_key: apiKey,
-        timestamp,
-        signature,
-        asset_folder: `${CLOUDINARY_FOLDER}/${concertId}`,
-        public_id: publicId,
+        api_key: sig.apiKey,
+        timestamp: sig.timestamp,
+        signature: sig.signature,
+        asset_folder: sig.assetFolder,
+        public_id: sig.publicId,
         overwrite: true,
       }),
     }
@@ -179,13 +203,13 @@ async function uploadCloudinaryMedia(dataUrl, mediaType, concertId, index, cloud
   const uploadData = await uploadRes.json();
   if (!uploadRes.ok) {
     const msg = uploadData?.error?.message || JSON.stringify(uploadData);
-    throw new Error(`Errore caricamento ${resourceType} su Cloudinary: ${msg}`);
+    throw new Error(`Errore caricamento ${sig.resourceType} su Cloudinary: ${msg}`);
   }
 
   return {
     url: uploadData.secure_url,
     publicId: uploadData.public_id,
-    type: resourceType,
+    type: sig.resourceType,
   };
 }
 
@@ -232,8 +256,26 @@ export default async function handler(req, res) {
     const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
     const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
 
-    const currentConcerts = await readConcerts(client);
     const body = req.body || {};
+
+    if (body.action === "sign") {
+      if (!body.concertId) {
+        return res.status(400).json({ message: "ID concerto mancante per la firma." });
+      }
+      const mediaType = body.mediaType === "video" ? "video" : "image";
+      const index = Number.isInteger(body.index) ? body.index : 0;
+      const signData = buildDirectUploadSignature(
+        body.concertId,
+        mediaType,
+        index,
+        CLOUD_NAME,
+        CLOUDINARY_API_KEY,
+        CLOUDINARY_API_SECRET
+      );
+      return res.status(200).json(signData);
+    }
+
+    const currentConcerts = await readConcerts(client);
 
     if (body.action === "delete" && body.id) {
       const target = currentConcerts.find((c) => c.id === body.id);

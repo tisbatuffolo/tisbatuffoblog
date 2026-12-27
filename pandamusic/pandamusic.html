@@ -30,7 +30,7 @@ body {
 /* --- HEADER --- */
 header { 
     background: #fff; 
-    padding: 25px 15px 15px; 
+    padding: 25px 10px 5px;
     text-align: center; 
 }
 
@@ -38,6 +38,7 @@ header {
     display: flex; 
     justify-content: center; 
     align-items: center; 
+    gap: 30px;
     position: relative;
     max-width: 900px;
     margin: 0 auto;
@@ -50,8 +51,9 @@ header {
 .brand-title { 
     font-family: 'Grandstander', cursive; 
     font-weight: 900; 
-    font-size: clamp(2rem, 6vw, 4.2rem); 
+    font-size: clamp(2.2rem, 8vw, 4.2rem);
     color: var(--sbatuffo-blue); 
+    margin: 0;
     text-decoration: none; 
     line-height: 1; 
 }
@@ -1805,15 +1807,13 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
                 <input id="concert-color" type="color" value="#01f9a6" style="width:100%; height:44px; border: 2px solid var(--stroke); border-radius: 12px; padding: 0;" />
             </div>
             <div class="form-group" style="text-align: left; margin-top: 20px;">
-                <label style="display:block; margin-bottom:6px; font-size:0.95rem; font-weight: bold;">Gestisci Foto e Video (trascina per riordinare)</label>
+                <label style="display:block; margin-bottom:6px; font-size:0.95rem; font-weight: bold;">Gestisci Foto e Video (trascina per riordinare, max 20 MB/file)</label>
                 <div class="photo-editor-grid" id="photo-editor-grid"></div>
                 <input type="file" id="concert-photos-input" multiple accept="image/*,video/*,.mp4,.avi,.mov,.mkv,.webm,.m4v,.3gp" style="font-size: 0.85rem; padding: 8px;">
                 <div id="concert-media-progress-wrap" class="media-progress-wrap" aria-hidden="true">
                     <div id="concert-media-progress-bar" class="media-progress-bar"></div>
                 </div>
-                <small id="concert-media-status" style="display:block; color:#666; font-size:0.75rem; margin-top: 4px;">
-                    Le foto vengono ottimizzate; i video sono limitati a 20 MB (se più lunghi viene caricata la parte fino a 20 MB).
-                </small>
+                <small id="concert-media-status" style="display:block; color:#666; font-size:0.75rem; margin-top: 4px;"></small>
             </div>
             <div class="modal-btns" style="margin-top: 25px;">
                 <button id="btn-concert-ok" class="btn btn-play" style="background: #ffd700; color: #000; border-color: #000;">Salva Concerto 🎸</button>
@@ -1865,7 +1865,7 @@ let mediaViewerReturnOverlay = null;
 let viewerForcedOrientation = "landscape";
 let viewerMediaRotated90 = false;
 
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 const DOUBLE_TAP_DELAY = 300;
 
 function openEditModalWithHistory(overlay) {
@@ -1885,6 +1885,7 @@ function closeEditModalOverlay(overlay, removeHistoryEntry = false) {
     }
     if (overlay && overlay.id === "modal-concert-overlay") {
         pauseAllPreviewVideos();
+        revokePendingObjectUrls();
         const btnOk = document.getElementById("btn-concert-ok");
         if (btnOk) btnOk.disabled = false;
         resetMediaProgress();
@@ -2222,7 +2223,6 @@ if ("mediaSession" in navigator) {
     } catch (_) {}
 }
 
-// Mantieni la riproduzione attiva al cambio app / spegnimento schermo (nessun pause automatico)
 document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && activeSongIndex >= 0) {
         const song = pandaSongsData[activeSongIndex];
@@ -2631,7 +2631,7 @@ btnPandaSongOk.addEventListener("click", async () => {
     }
 });
 
-// --- UTILITIES & FETCH CONCERTI (REDIS + CLOUDINARY) ---
+// --- UTILITIES & FETCH CONCERTI (REDIS + DIRECT CLOUDINARY UPLOAD) ---
 const VIDEO_EXTENSIONS_REGEX = /\.(mp4|avi|mov|webm|mkv|m4v|3gp|ogv)(\?|#|$)/i;
 
 function isVideoFile(file) {
@@ -2663,13 +2663,22 @@ function normalizeConcertImage(img) {
         return {
             url: img.url,
             publicId: img.publicId || null,
-            type
+            type,
+            ...(img._pendingFile ? { _pendingFile: img._pendingFile, _previewUrl: img._previewUrl || img.url } : {})
         };
     }
     return null;
 }
 
-function resizeImage(file, maxWidth = 800) {
+function revokePendingObjectUrls() {
+    tempConcertImages.forEach((item) => {
+        if (item?._previewUrl && item._previewUrl.startsWith("blob:")) {
+            try { URL.revokeObjectURL(item._previewUrl); } catch (_) {}
+        }
+    });
+}
+
+function resizeImageFile(file, maxWidth = 800) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -2677,16 +2686,20 @@ function resizeImage(file, maxWidth = 800) {
             const img = new Image();
             img.onerror = reject;
             img.onload = () => {
-                const canvas = document.createElement('canvas');
-                let width = img.width, height = img.height;
+                const canvas = document.createElement("canvas");
+                let width = img.width;
+                let height = img.height;
                 if (width > maxWidth) {
                     height = Math.round((height * maxWidth) / width);
                     width = maxWidth;
                 }
                 canvas.width = width;
                 canvas.height = height;
-                canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-                resolve(canvas.toDataURL('image/jpeg', 0.8));
+                canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+                canvas.toBlob((blob) => {
+                    if (!blob) return reject(new Error("Impossibile comprimere l'immagine."));
+                    resolve(blob);
+                }, "image/jpeg", 0.8);
             };
             img.src = e.target.result;
         };
@@ -2697,7 +2710,7 @@ function resizeImage(file, maxWidth = 800) {
 const concertMediaProgressWrap = document.getElementById("concert-media-progress-wrap");
 const concertMediaProgressBar = document.getElementById("concert-media-progress-bar");
 const concertMediaStatus = document.getElementById("concert-media-status");
-const DEFAULT_MEDIA_STATUS = "Le foto vengono ottimizzate; i video sono limitati a 20 MB (se più lunghi viene caricata la parte fino a 20 MB).";
+const DEFAULT_MEDIA_STATUS = "";
 
 function setMediaProgress(percent, text) {
     const clamped = Math.max(0, Math.min(100, Math.round(percent)));
@@ -2714,6 +2727,70 @@ function resetMediaProgress(text = DEFAULT_MEDIA_STATUS) {
     concertMediaProgressWrap.setAttribute("aria-hidden", "true");
     concertMediaProgressBar.style.width = "0%";
     concertMediaStatus.textContent = text;
+}
+
+function uploadFileDirectlyToCloudinary(fileOrBlob, mediaType, concertId, index, onFileProgress) {
+    return new Promise(async (resolve, reject) => {
+        try {
+            const signRes = await fetch(apiConcertURL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "sign",
+                    concertId,
+                    mediaType,
+                    index
+                })
+            });
+            const signData = await signRes.json();
+            if (!signRes.ok) {
+                throw new Error(signData.message || "Errore firma upload Cloudinary.");
+            }
+
+            const formData = new FormData();
+            formData.append("file", fileOrBlob);
+            formData.append("api_key", signData.apiKey);
+            formData.append("timestamp", String(signData.timestamp));
+            formData.append("signature", signData.signature);
+            formData.append("asset_folder", signData.assetFolder);
+            formData.append("public_id", signData.publicId);
+            formData.append("overwrite", signData.overwrite);
+
+            const xhr = new XMLHttpRequest();
+            xhr.open(
+                "POST",
+                `https://api.cloudinary.com/v1_1/${signData.cloudName}/${signData.resourceType}/upload`
+            );
+
+            xhr.upload.onprogress = (evt) => {
+                if (evt.lengthComputable && typeof onFileProgress === "function") {
+                    onFileProgress(evt.loaded / evt.total);
+                }
+            };
+
+            xhr.onload = () => {
+                let payload = {};
+                try {
+                    payload = JSON.parse(xhr.responseText || "{}");
+                } catch (_) {}
+                if (xhr.status >= 200 && xhr.status < 300 && payload.secure_url) {
+                    resolve({
+                        url: payload.secure_url,
+                        publicId: payload.public_id,
+                        type: signData.resourceType
+                    });
+                } else {
+                    const msg = payload?.error?.message || `HTTP ${xhr.status}`;
+                    reject(new Error(`Upload diretto Cloudinary fallito: ${msg}`));
+                }
+            };
+
+            xhr.onerror = () => reject(new Error("Errore di rete durante l'upload diretto su Cloudinary."));
+            xhr.send(formData);
+        } catch (err) {
+            reject(err);
+        }
+    });
 }
 
 function pauseAllPreviewVideos(exceptVideo = null) {
@@ -3038,6 +3115,7 @@ window.openMediaViewer = function(concertIndex, mediaIndex) {
 
 function closeMediaViewer() {
     const returnOverlay = mediaViewerReturnOverlay;
+    const returnMediaIndex = viewerMediaIndex;
     mediaViewerReturnOverlay = null;
     closeEditModalOverlay(modalMediaViewer, !returnOverlay);
 
@@ -3045,6 +3123,16 @@ function closeMediaViewer() {
         returnOverlay.style.display = "flex";
         returnOverlay.setAttribute("aria-hidden", "false");
         activeEditModalOverlay = returnOverlay;
+
+        requestAnimationFrame(() => {
+            const thumbnail = returnOverlay.querySelector(
+                `.photo-thumb-container[data-index="${returnMediaIndex}"]`
+            );
+            if (!thumbnail) return;
+            thumbnail.tabIndex = 0;
+            thumbnail.scrollIntoView({ block: "center", inline: "center" });
+            thumbnail.focus({ preventScroll: true });
+        });
     }
 }
 
@@ -3183,9 +3271,11 @@ function renderPhotoEditorGrid() {
     tempConcertImages.forEach((raw, idx) => {
         const item = normalizeConcertImage(raw);
         if (!item) return;
+        const previewSrc = item._previewUrl || item.url;
 
         const thumb = document.createElement("div");
         thumb.dataset.index = String(idx);
+        thumb.tabIndex = 0;
         thumb.draggable = true;
 
         const dragHandle = document.createElement("span");
@@ -3207,7 +3297,7 @@ function renderPhotoEditorGrid() {
         if (item.type === "video") {
             thumb.className = "photo-thumb-container is-video";
             const vid = document.createElement("video");
-            vid.src = `${item.url}#t=0.001`;
+            vid.src = previewSrc.startsWith("blob:") ? previewSrc : `${previewSrc}#t=0.001`;
             vid.preload = "metadata";
             vid.playsInline = true;
             vid.controls = false;
@@ -3221,7 +3311,7 @@ function renderPhotoEditorGrid() {
 
             const badge = document.createElement("span");
             badge.className = "thumb-video-badge";
-            badge.textContent = "VIDEO";
+            badge.textContent = item._pendingFile ? "NUOVO VIDEO" : "VIDEO";
 
             thumb.appendChild(vid);
             thumb.appendChild(playOverlay);
@@ -3232,7 +3322,7 @@ function renderPhotoEditorGrid() {
             bindTapAndDoubleTap(thumb, {
                 onSingleTap: () => toggleInlineVideoPreview(vid, thumb),
                 onDoubleTap: () => {
-                    if (editingConcertIndex >= 0) {
+                    if (!item._pendingFile && editingConcertIndex >= 0) {
                         openMediaViewer(editingConcertIndex, idx);
                     }
                 }
@@ -3240,7 +3330,7 @@ function renderPhotoEditorGrid() {
         } else {
             thumb.className = "photo-thumb-container";
             const img = document.createElement("img");
-            img.src = item.url;
+            img.src = previewSrc;
             img.alt = "Thumb";
 
             thumb.appendChild(img);
@@ -3249,10 +3339,10 @@ function renderPhotoEditorGrid() {
 
             bindTapAndDoubleTap(thumb, {
                 onSingleTap: () => {
-                    if (editingConcertIndex >= 0) openMediaViewer(editingConcertIndex, idx);
+                    if (!item._pendingFile && editingConcertIndex >= 0) openMediaViewer(editingConcertIndex, idx);
                 },
                 onDoubleTap: () => {
-                    if (editingConcertIndex >= 0) openMediaViewer(editingConcertIndex, idx);
+                    if (!item._pendingFile && editingConcertIndex >= 0) openMediaViewer(editingConcertIndex, idx);
                 }
             });
         }
@@ -3300,6 +3390,9 @@ function renderPhotoEditorGrid() {
 
 window.deleteTempPhoto = function(idx) {
     const removed = tempConcertImages[idx];
+    if (removed?._previewUrl && removed._previewUrl.startsWith("blob:")) {
+        try { URL.revokeObjectURL(removed._previewUrl); } catch (_) {}
+    }
     if (removed && typeof removed === "object" && removed.publicId) {
         removedConcertPublicIds.push({
             publicId: removed.publicId,
@@ -3316,49 +3409,57 @@ document.getElementById('concert-photos-input').addEventListener('change', async
 
     const btnOk = document.getElementById("btn-concert-ok");
     btnOk.disabled = true;
-    let hadSlicedVideo = false;
+    const rejectedNames = [];
 
     try {
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
-            const basePct = (i / files.length) * 100;
-            const stepPct = 100 / files.length;
+            if (file.size > MAX_MEDIA_BYTES) {
+                rejectedNames.push(`${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`);
+                continue;
+            }
 
+            const basePct = ((i + 1) / files.length) * 100;
             if (isVideoFile(file)) {
-                let videoBlob = file;
-                if (file.size > MAX_VIDEO_BYTES) {
-                    videoBlob = file.slice(0, MAX_VIDEO_BYTES, file.type || "video/mp4");
-                    hadSlicedVideo = true;
-                    setMediaProgress(basePct + stepPct * 0.4, `Video tagliato a 20 MB: ${file.name}`);
-                } else {
-                    setMediaProgress(basePct + stepPct * 0.4, `Lettura video ${i + 1}/${files.length}: ${file.name}`);
-                }
-                const dataUrl = await readFileAsDataURL(videoBlob);
-                tempConcertImages.push({ url: dataUrl, publicId: null, type: "video" });
+                setMediaProgress(basePct, `Pronto per upload diretto: ${file.name}`);
+                const previewUrl = URL.createObjectURL(file);
+                tempConcertImages.push({
+                    url: previewUrl,
+                    _previewUrl: previewUrl,
+                    _pendingFile: file,
+                    publicId: null,
+                    type: "video"
+                });
             } else {
-                setMediaProgress(basePct + stepPct * 0.4, `Ottimizzazione foto ${i + 1}/${files.length}: ${file.name}`);
-                const dataUrl = await resizeImage(file);
-                tempConcertImages.push({ url: dataUrl, publicId: null, type: "image" });
+                setMediaProgress(basePct, `Ottimizzazione foto: ${file.name}`);
+                const resizedBlob = await resizeImageFile(file);
+                const previewUrl = URL.createObjectURL(resizedBlob);
+                tempConcertImages.push({
+                    url: previewUrl,
+                    _previewUrl: previewUrl,
+                    _pendingFile: resizedBlob,
+                    publicId: null,
+                    type: "image"
+                });
             }
             renderPhotoEditorGrid();
         }
-        const finalMsg = hadSlicedVideo
-            ? "Uno o più video superavano 20 MB: caricata la parte fino a 20 MB"
-            : "Elaborazione completata, puoi salvare";
-        setMediaProgress(100, finalMsg);
+
+        if (rejectedNames.length) {
+            alert(`File bloccati perché superano i 20 MB:\n- ${rejectedNames.join("\n- ")}`);
+        }
     } catch (err) {
         console.error("Errore lettura file concerto:", err);
         alert("Impossibile leggere uno dei file selezionati.");
     } finally {
         btnOk.disabled = false;
-        setTimeout(() => {
-            resetMediaProgress();
-        }, 2500);
+        setTimeout(() => resetMediaProgress(), 2000);
         e.target.value = '';
     }
 });
 
 document.getElementById("btn-add-concert").onclick = () => {
+    revokePendingObjectUrls();
     editingConcertIndex = -1;
     document.getElementById("modal-concert-title-text").innerText = "Nuovo Concerto";
     document.getElementById("btn-concert-delete").style.display = "none";
@@ -3375,6 +3476,7 @@ document.getElementById("btn-add-concert").onclick = () => {
 };
 
 window.openEditConcertModal = function(index) {
+    revokePendingObjectUrls();
     editingConcertIndex = index;
     const c = concertsData[index];
     document.getElementById("modal-concert-title-text").innerText = "Modifica Concerto";
@@ -3405,17 +3507,48 @@ document.getElementById("btn-concert-ok").onclick = async () => {
     const btnOk = document.getElementById("btn-concert-ok");
     btnOk.disabled = true;
     btnOk.textContent = "Salvataggio...";
-    setMediaProgress(50, "Caricamento su server");
 
     const concertId = editingConcertIndex === -1
         ? 'concerto_' + Date.now()
         : concertsData[editingConcertIndex].id;
 
-    const normalizedPayloadImages = tempConcertImages
-        .map(normalizeConcertImage)
-        .filter(Boolean);
-
     try {
+        const pendingCount = tempConcertImages.filter((item) => item?._pendingFile).length;
+        let completedUploads = 0;
+
+        const finalImages = [];
+        for (let i = 0; i < tempConcertImages.length; i++) {
+            const rawItem = normalizeConcertImage(tempConcertImages[i]);
+            if (!rawItem) continue;
+
+            if (rawItem._pendingFile) {
+                const label = rawItem.type === "video" ? "video" : "foto";
+                const uploaded = await uploadFileDirectlyToCloudinary(
+                    rawItem._pendingFile,
+                    rawItem.type,
+                    concertId,
+                    i,
+                    (fileRatio) => {
+                        const overall = ((completedUploads + fileRatio) / Math.max(1, pendingCount)) * 90;
+                        setMediaProgress(overall, `Upload diretto ${label} ${completedUploads + 1}/${pendingCount}`);
+                    }
+                );
+                completedUploads += 1;
+                if (rawItem._previewUrl && rawItem._previewUrl.startsWith("blob:")) {
+                    try { URL.revokeObjectURL(rawItem._previewUrl); } catch (_) {}
+                }
+                finalImages.push(uploaded);
+            } else {
+                finalImages.push({
+                    url: rawItem.url,
+                    publicId: rawItem.publicId || null,
+                    type: rawItem.type
+                });
+            }
+        }
+
+        setMediaProgress(95, "Aggiornamento Redis");
+
         const res = await fetch(apiConcertURL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -3427,7 +3560,7 @@ document.getElementById("btn-concert-ok").onclick = async () => {
                     location,
                     date,
                     color,
-                    images: normalizedPayloadImages
+                    images: finalImages
                 },
                 removedPublicIds: removedConcertPublicIds
             })
@@ -3436,6 +3569,7 @@ document.getElementById("btn-concert-ok").onclick = async () => {
         if (!res.ok) throw new Error(data.message || "Errore salvataggio concerto");
 
         setMediaProgress(100, "Concerto salvato");
+        tempConcertImages = [];
         concertsData = Array.isArray(data.concerts) ? data.concerts : concertsData;
         renderConcerts();
         closeEditModalOverlay(modalConcertOverlay, true);
