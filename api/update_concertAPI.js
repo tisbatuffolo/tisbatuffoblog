@@ -266,20 +266,17 @@ export default async function handler(req, res) {
         return res.status(400).json({ message: "Dati concerto incompleti." });
       }
 
-      const processedImages = [];
       const incomingImages = Array.isArray(incoming.images) ? incoming.images : [];
-
-      for (let i = 0; i < incomingImages.length; i++) {
-        const item = incomingImages[i];
+      const uploadTasks = incomingImages.map(async (item, i) => {
         const rawUrl = typeof item === "string" ? item : item?.url;
-        if (!rawUrl) continue;
+        if (!rawUrl) return null;
 
         const isDataImage = rawUrl.startsWith("data:image/");
         const isDataVideo = rawUrl.startsWith("data:video/");
 
         if (isDataImage || isDataVideo) {
           const mediaType = isDataVideo ? "video" : "image";
-          const uploaded = await uploadCloudinaryMedia(
+          return uploadCloudinaryMedia(
             rawUrl,
             mediaType,
             incoming.id,
@@ -288,12 +285,11 @@ export default async function handler(req, res) {
             CLOUDINARY_API_KEY,
             CLOUDINARY_API_SECRET
           );
-          processedImages.push(uploaded);
-        } else {
-          const normalized = normalizeImageEntry(item);
-          if (normalized) processedImages.push(normalized);
         }
-      }
+        return normalizeImageEntry(item);
+      });
+
+      const processedImages = (await Promise.all(uploadTasks)).filter(Boolean);
 
       const removedEntries = Array.isArray(body.removedPublicIds)
         ? body.removedPublicIds

@@ -107,6 +107,34 @@ header {
     margin: 20px 0 30px 0; 
     border-left: 6px solid var(--primary); 
     padding-left: 12px; 
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.title-mode-btn {
+    border: 0;
+    background: transparent;
+    color: var(--stroke);
+    border-radius: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.title-mode-btn:active {
+    transform: none;
+    box-shadow: none;
 }
 
 /* --- PANDA SONGS --- */
@@ -251,10 +279,11 @@ header {
     flex: 0 0 auto;
     min-width: 44px;
     height: 44px;
-    padding: 8px;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
+    color: var(--stroke);
     box-shadow: none;
     font-size: 1.35rem;
     line-height: 1;
@@ -905,13 +934,14 @@ header {
     margin-top: 15px; 
 }
 
-/* Editor foto e video concerti (modale miniatura) */
+/* Editor foto e video concerti (modale miniatura + drag & drop) */
 .photo-editor-grid {
     display: grid; 
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 10px; 
     margin-top: 10px; 
     margin-bottom: 15px;
+    user-select: none;
 }
 
 .photo-thumb-container {
@@ -922,8 +952,51 @@ header {
     border: 2px solid var(--stroke);
     overflow: hidden; 
     background: #eee;
-    cursor: pointer;
+    cursor: grab;
     touch-action: manipulation;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.photo-thumb-container:active {
+    cursor: grabbing;
+}
+
+.photo-thumb-container.is-dragging {
+    opacity: 0.45;
+    transform: scale(0.96);
+}
+
+.photo-thumb-container.drag-over {
+    border-color: var(--sbatuffo-blue);
+    box-shadow: 0 0 0 3px var(--primary);
+    transform: scale(1.03);
+}
+
+.photo-thumb-container.touch-dragging {
+    position: fixed;
+    z-index: 1500;
+    pointer-events: none;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+    transform: scale(1.06);
+}
+
+.photo-thumb-handle {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 5px;
+    width: 22px;
+    height: 22px;
+    font-size: 0.78rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    cursor: grab;
+    touch-action: none;
 }
 
 .photo-thumb-container.is-video {
@@ -987,7 +1060,7 @@ header {
     display: flex; 
     align-items: center; 
     justify-content: center; 
-    z-index: 4;
+    z-index: 6;
 }
 
 /* --- CONCERTI --- */
@@ -1115,7 +1188,6 @@ header {
     transform: scale(1.02);
 }
 
-/* Cornice foto: bianca stile Polaroid */
 .slideshow-item.is-photo img {
     height: 220px; 
     width: auto; 
@@ -1128,7 +1200,6 @@ header {
     box-shadow: 4px 6px 15px rgba(0,0,0,0.6);
 }
 
-/* Cornice video: scura con bordo oro per differenziarla dalle foto */
 .slideshow-item.is-video {
     background: #141414;
     border: 3px solid #ffd700;
@@ -1565,14 +1636,17 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
 <div class="section-divider" style="margin-top: 60px;"></div>
 
 <main class="container">
-  <!-- NUOVA SEZIONE PANDA SONGS -->
-  <div class="section-title">Panda Songs 🎼</div>
+  <!-- SEZIONE PANDA SONGS -->
+  <div class="section-title">
+    <span>Panda Songs</span>
+    <button type="button" id="title-song-mode" class="title-mode-btn" aria-label="Modalità riproduzione: sequenza" aria-pressed="false" title="Modalità riproduzione: sequenza">🔁</button>
+  </div>
   <div class="pandasongs-grid" id="pandasongs-container"></div>
 
   <div class="pandasong-controls" id="pandasong-controls">
     <div class="pandasong-header">
       <div class="pandasong-now-playing" id="pandasong-now-playing">Nessuna traccia selezionata</div>
-      <button type="button" id="btn-song-autoplay" class="btn btn-link btn-song-autoplay" aria-label="Riproduzione continua attiva" aria-pressed="true" title="Riproduzione continua attiva">🔀</button>
+      <button type="button" id="btn-song-autoplay" class="btn btn-link btn-song-autoplay" aria-label="Modalità riproduzione: sequenza" aria-pressed="false" title="Modalità riproduzione: sequenza">🔁</button>
     </div>
     <audio id="pandasong-audio" preload="metadata" playsinline></audio>
     <div class="pandasong-timeline">
@@ -1731,7 +1805,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
                 <input id="concert-color" type="color" value="#01f9a6" style="width:100%; height:44px; border: 2px solid var(--stroke); border-radius: 12px; padding: 0;" />
             </div>
             <div class="form-group" style="text-align: left; margin-top: 20px;">
-                <label style="display:block; margin-bottom:6px; font-size:0.95rem; font-weight: bold;">Gestisci Foto e Video</label>
+                <label style="display:block; margin-bottom:6px; font-size:0.95rem; font-weight: bold;">Gestisci Foto e Video (trascina per riordinare)</label>
                 <div class="photo-editor-grid" id="photo-editor-grid"></div>
                 <input type="file" id="concert-photos-input" multiple accept="image/*,video/*,.mp4,.avi,.mov,.mkv,.webm,.m4v,.3gp" style="font-size: 0.85rem; padding: 8px;">
                 <div id="concert-media-progress-wrap" class="media-progress-wrap" aria-hidden="true">
@@ -1776,7 +1850,8 @@ let playlistsData = [];
 let concertsData = [];
 let pandaSongsData = [];
 let activeSongIndex = -1;
-let autoContinueSongs = true;
+const PLAYBACK_MODES = ["stop", "sequential", "shuffle"];
+let playbackMode = "sequential";
 let isSpotifyApiReady = false;
 let editingIndex = -1;
 let editingConcertIndex = -1;
@@ -1786,6 +1861,7 @@ let activeEditModalOverlay = null;
 let editModalHistoryEntryPushed = false;
 let viewerConcertIndex = -1;
 let viewerMediaIndex = 0;
+let mediaViewerReturnOverlay = null;
 let viewerForcedOrientation = "landscape";
 let viewerMediaRotated90 = false;
 
@@ -1825,7 +1901,13 @@ function closeEditModalOverlay(overlay, removeHistoryEntry = false) {
 
 window.addEventListener("popstate", () => {
     editModalHistoryEntryPushed = false;
-    if (activeEditModalOverlay) closeEditModalOverlay(activeEditModalOverlay);
+    if (activeEditModalOverlay) {
+        if (activeEditModalOverlay.id === "modal-media-viewer") {
+            closeMediaViewer();
+        } else {
+            closeEditModalOverlay(activeEditModalOverlay);
+        }
+    }
 });
 
 const apiMusicURL = "https://tisbatuffoblog.vercel.app/api/update_musicAPI";
@@ -1951,6 +2033,7 @@ const songProgressEl = document.getElementById("pandasong-progress");
 const songDurationEl = document.getElementById("pandasong-duration");
 const btnSongToggle = document.getElementById("btn-song-toggle");
 const btnSongAutoplay = document.getElementById("btn-song-autoplay");
+const titleSongModeBtn = document.getElementById("title-song-mode");
 const btnSongEdit = document.getElementById("btn-song-edit");
 const btnSongClose = document.getElementById("btn-song-close");
 const modalPandaSongEditOverlay = document.getElementById("modal-pandasong-edit-overlay");
@@ -1999,15 +2082,31 @@ function buildShareFileName(song, mimeType, chosenTitle) {
     return `${titleWithoutExt}.${ext}`;
 }
 
+function syncMediaSessionPositionState() {
+    if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
+    const duration = songAudioEl.duration;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    try {
+        navigator.mediaSession.setPositionState({
+            duration,
+            playbackRate: songAudioEl.playbackRate || 1,
+            position: Math.min(Math.max(0, songAudioEl.currentTime || 0), duration)
+        });
+    } catch (_) {}
+}
+
 function updateMediaSession(song, isPlaying) {
     if (!("mediaSession" in navigator) || !song) return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-        title: song.title,
-        artist: "SbatuffoBlog - PandaMusic",
-        album: "Panda Songs",
-        artwork: [{ src: "img/home.png", sizes: "192x192", type: "image/png" }]
-    });
+    if (!navigator.mediaSession.metadata || navigator.mediaSession.metadata.title !== song.title) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: song.title,
+            artist: "SbatuffoBlog - PandaMusic",
+            album: "Panda Songs",
+            artwork: [{ src: "img/home.png", sizes: "192x192", type: "image/png" }]
+        });
+    }
     navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+    syncMediaSessionPositionState();
 }
 
 function formatSongTime(seconds) {
@@ -2024,6 +2123,7 @@ function updateSongTimeline() {
         ? (currentTime / duration) * 100
         : 0;
     songDurationEl.textContent = `${formatSongTime(currentTime)} / ${formatSongTime(duration)}`;
+    syncMediaSessionPositionState();
 }
 
 function resetSongTimeline() {
@@ -2031,32 +2131,108 @@ function resetSongTimeline() {
     songDurationEl.textContent = "0:00 / 0:00";
 }
 
-function updateAutoContinueButton() {
-    const label = autoContinueSongs
-        ? "Riproduzione continua attiva"
-        : "Riproduzione continua disattiva: stop e chiusura";
-    btnSongAutoplay.textContent = autoContinueSongs ? "🔀" : "⏭️";
-    btnSongAutoplay.setAttribute("aria-label", label);
-    btnSongAutoplay.setAttribute("aria-pressed", String(autoContinueSongs));
-    btnSongAutoplay.title = label;
+function getModeUiMeta(mode) {
+    if (mode === "shuffle") {
+        return {
+            icon: "🔀",
+            label: "Modalità riproduzione: casuale (shuffle)",
+            pressed: "true"
+        };
+    }
+    if (mode === "stop") {
+        return {
+            icon: "⏭️",
+            label: "Modalità riproduzione: stop a fine traccia",
+            pressed: "false"
+        };
+    }
+    return {
+        icon: "🔁",
+        label: "Modalità riproduzione: sequenza",
+        pressed: "false"
+    };
+}
+
+function updatePlaybackModeUI() {
+    const meta = getModeUiMeta(playbackMode);
+    [btnSongAutoplay, titleSongModeBtn].forEach((btn) => {
+        if (!btn) return;
+        btn.textContent = meta.icon;
+        btn.setAttribute("aria-label", meta.label);
+        btn.setAttribute("aria-pressed", meta.pressed);
+        btn.title = meta.label;
+    });
+}
+
+function cyclePlaybackMode() {
+    const idx = PLAYBACK_MODES.indexOf(playbackMode);
+    playbackMode = PLAYBACK_MODES[(idx + 1) % PLAYBACK_MODES.length];
+    updatePlaybackModeUI();
+}
+
+function pickNextSongIndex(currentIndex) {
+    const total = pandaSongsData.length;
+    if (total === 0) return -1;
+    if (playbackMode === "shuffle") {
+        if (total === 1) return 0;
+        let candidate = Math.floor(Math.random() * total);
+        if (candidate === currentIndex) {
+            candidate = (candidate + 1 + Math.floor(Math.random() * (total - 1))) % total;
+        }
+        return candidate;
+    }
+    const next = currentIndex + 1;
+    return next < total ? next : -1;
 }
 
 if ("mediaSession" in navigator) {
-    navigator.mediaSession.setActionHandler("play", () => songAudioEl.play().catch(() => {}));
-    navigator.mediaSession.setActionHandler("pause", () => songAudioEl.pause());
-    navigator.mediaSession.setActionHandler("stop", stopPandaSong);
+    navigator.mediaSession.setActionHandler("play", () => {
+        songAudioEl.play().catch(() => {});
+    });
+    navigator.mediaSession.setActionHandler("pause", () => {
+        songAudioEl.pause();
+    });
+    navigator.mediaSession.setActionHandler("stop", () => {
+        closePandaSongPlayer();
+    });
     navigator.mediaSession.setActionHandler("previoustrack", () => {
         if (!pandaSongsData.length) return;
+        if (playbackMode === "shuffle") {
+            playPandaSong(pickNextSongIndex(activeSongIndex));
+            return;
+        }
         const prev = (activeSongIndex - 1 + pandaSongsData.length) % pandaSongsData.length;
         playPandaSong(prev);
     });
     navigator.mediaSession.setActionHandler("nexttrack", () => {
         if (!pandaSongsData.length) return;
-        const next = activeSongIndex + 1;
-        if (next < pandaSongsData.length) playPandaSong(next);
-        else stopPandaSong();
+        const nextIdx = playbackMode === "stop"
+            ? (activeSongIndex + 1 < pandaSongsData.length ? activeSongIndex + 1 : 0)
+            : pickNextSongIndex(activeSongIndex);
+        if (nextIdx >= 0) playPandaSong(nextIdx);
+        else closePandaSongPlayer();
     });
+    try {
+        navigator.mediaSession.setActionHandler("seekto", (details) => {
+            if (typeof details.seekTime === "number" && Number.isFinite(details.seekTime)) {
+                songAudioEl.currentTime = details.seekTime;
+                updateSongTimeline();
+            }
+        });
+    } catch (_) {}
 }
+
+// Mantieni la riproduzione attiva al cambio app / spegnimento schermo (nessun pause automatico)
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && activeSongIndex >= 0) {
+        const song = pandaSongsData[activeSongIndex];
+        const isPlaying = !songAudioEl.paused && !songAudioEl.ended;
+        updateMediaSession(song, isPlaying);
+        renderPandaSongs();
+    } else if (activeSongIndex >= 0 && !songAudioEl.paused && !songAudioEl.ended) {
+        updateMediaSession(pandaSongsData[activeSongIndex], true);
+    }
+});
 
 function renderPandaSongs() {
     const container = document.getElementById("pandasongs-container");
@@ -2138,7 +2314,7 @@ function stopPandaSong() {
     songAudioEl.currentTime = 0;
     btnSongToggle.textContent = "Play ▶️";
     resetSongTimeline();
-    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
     renderPandaSongs();
 }
 
@@ -2150,7 +2326,10 @@ function closePandaSongPlayer() {
     activeSongIndex = -1;
     songControlsEl.classList.remove("visible");
     resetSongTimeline();
-    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
+    if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "none";
+        navigator.mediaSession.metadata = null;
+    }
     renderPandaSongs();
 }
 
@@ -2185,13 +2364,15 @@ songProgressEl.addEventListener("input", () => {
 });
 
 songAudioEl.addEventListener("ended", () => {
-    const nextIndex = activeSongIndex + 1;
-    if (autoContinueSongs && nextIndex < pandaSongsData.length) {
-        playPandaSong(nextIndex);
-    } else if (autoContinueSongs) {
-        stopPandaSong();
-    } else {
+    if (playbackMode === "stop") {
         closePandaSongPlayer();
+        return;
+    }
+    const nextIndex = pickNextSongIndex(activeSongIndex);
+    if (nextIndex >= 0) {
+        playPandaSong(nextIndex);
+    } else {
+        stopPandaSong();
     }
 });
 
@@ -2201,10 +2382,8 @@ btnSongToggle.addEventListener("click", () => {
     else songAudioEl.pause();
 });
 
-btnSongAutoplay.addEventListener("click", () => {
-    autoContinueSongs = !autoContinueSongs;
-    updateAutoContinueButton();
-});
+btnSongAutoplay.addEventListener("click", cyclePlaybackMode);
+titleSongModeBtn.addEventListener("click", cyclePlaybackMode);
 
 function openPandaSongEditModal() {
     if (activeSongIndex < 0) return;
@@ -2340,7 +2519,7 @@ pandaSongEditForm.addEventListener("submit", async (event) => {
     }
 });
 btnSongClose.addEventListener("click", closePandaSongPlayer);
-updateAutoContinueButton();
+updatePlaybackModeUI();
 
 btnPandaSongEditDelete.addEventListener("click", async () => {
     if (activeSongIndex < 0) return;
@@ -2574,7 +2753,7 @@ function bindTapAndDoubleTap(el, { onSingleTap, onDoubleTap }) {
     };
 
     el.addEventListener("click", (e) => {
-        if (e.target.closest(".btn-delete-photo")) return;
+        if (e.target.closest(".btn-delete-photo, .photo-thumb-handle")) return;
         if (e.detail >= 2) {
             triggerDoubleTap();
             return;
@@ -2845,6 +3024,7 @@ function renderMediaViewerSlide() {
 
 window.openMediaViewer = function(concertIndex, mediaIndex) {
     pauseAllPreviewVideos();
+    mediaViewerReturnOverlay = activeEditModalOverlay;
     viewerConcertIndex = concertIndex;
     viewerMediaIndex = mediaIndex;
     viewerForcedOrientation = "landscape";
@@ -2857,7 +3037,15 @@ window.openMediaViewer = function(concertIndex, mediaIndex) {
 };
 
 function closeMediaViewer() {
-    closeEditModalOverlay(modalMediaViewer, true);
+    const returnOverlay = mediaViewerReturnOverlay;
+    mediaViewerReturnOverlay = null;
+    closeEditModalOverlay(modalMediaViewer, !returnOverlay);
+
+    if (returnOverlay) {
+        returnOverlay.style.display = "flex";
+        returnOverlay.setAttribute("aria-hidden", "false");
+        activeEditModalOverlay = returnOverlay;
+    }
 }
 
 function navigateMediaViewer(step) {
@@ -2869,7 +3057,6 @@ function navigateMediaViewer(step) {
     renderMediaViewerSlide();
 }
 
-// Swipe orizzontale nel modale schermo intero
 let viewerSwipeStartX = 0;
 let viewerSwipeStartY = 0;
 let viewerSwipeActive = false;
@@ -2909,6 +3096,86 @@ window.addEventListener("orientationchange", syncViewerLandscapeMode);
 window.addEventListener("resize", syncViewerLandscapeMode);
 
 const modalConcertOverlay = document.getElementById("modal-concert-overlay");
+let draggedMediaIndex = -1;
+
+function moveTempMediaItem(fromIdx, toIdx) {
+    if (
+        fromIdx < 0 ||
+        toIdx < 0 ||
+        fromIdx >= tempConcertImages.length ||
+        toIdx >= tempConcertImages.length ||
+        fromIdx === toIdx
+    ) return;
+    const [moved] = tempConcertImages.splice(fromIdx, 1);
+    tempConcertImages.splice(toIdx, 0, moved);
+    renderPhotoEditorGrid();
+}
+
+function attachTouchDragReorder(handleEl, thumbEl, sourceIdx) {
+    let ghostEl = null;
+    let currentTargetIdx = sourceIdx;
+
+    const cleanup = () => {
+        if (ghostEl && ghostEl.parentNode) ghostEl.parentNode.removeChild(ghostEl);
+        ghostEl = null;
+        thumbEl.classList.remove("is-dragging");
+        document.querySelectorAll("#photo-editor-grid .drag-over").forEach((el) => el.classList.remove("drag-over"));
+        document.removeEventListener("touchmove", onTouchMove);
+        document.removeEventListener("touchend", onTouchEnd);
+        document.removeEventListener("touchcancel", onTouchEnd);
+    };
+
+    const onTouchMove = (e) => {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+
+        if (!ghostEl) {
+            const rect = thumbEl.getBoundingClientRect();
+            ghostEl = thumbEl.cloneNode(true);
+            ghostEl.className = `${thumbEl.className} touch-dragging`;
+            ghostEl.style.width = `${rect.width}px`;
+            ghostEl.style.height = `${rect.height}px`;
+            document.body.appendChild(ghostEl);
+            thumbEl.classList.add("is-dragging");
+        }
+
+        const gw = parseFloat(ghostEl.style.width) || 110;
+        const gh = parseFloat(ghostEl.style.height) || 82;
+        ghostEl.style.left = `${touch.clientX - gw / 2}px`;
+        ghostEl.style.top = `${touch.clientY - gh / 2}px`;
+
+        const grid = document.getElementById("photo-editor-grid");
+        const thumbs = Array.from(grid.querySelectorAll(".photo-thumb-container"));
+        thumbs.forEach((el) => el.classList.remove("drag-over"));
+
+        const hit = thumbs.find((el) => {
+            const r = el.getBoundingClientRect();
+            return touch.clientX >= r.left && touch.clientX <= r.right && touch.clientY >= r.top && touch.clientY <= r.bottom;
+        });
+
+        if (hit) {
+            hit.classList.add("drag-over");
+            currentTargetIdx = Number(hit.dataset.index);
+        }
+    };
+
+    const onTouchEnd = () => {
+        const finalTarget = currentTargetIdx;
+        cleanup();
+        if (finalTarget !== sourceIdx) {
+            moveTempMediaItem(sourceIdx, finalTarget);
+        }
+    };
+
+    handleEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        currentTargetIdx = sourceIdx;
+        document.addEventListener("touchmove", onTouchMove, { passive: false });
+        document.addEventListener("touchend", onTouchEnd);
+        document.addEventListener("touchcancel", onTouchEnd);
+    }, { passive: true });
+}
 
 function renderPhotoEditorGrid() {
     const grid = document.getElementById('photo-editor-grid');
@@ -2918,6 +3185,14 @@ function renderPhotoEditorGrid() {
         if (!item) return;
 
         const thumb = document.createElement("div");
+        thumb.dataset.index = String(idx);
+        thumb.draggable = true;
+
+        const dragHandle = document.createElement("span");
+        dragHandle.className = "photo-thumb-handle";
+        dragHandle.title = "Trascina per riordinare";
+        dragHandle.textContent = "⠿";
+        attachTouchDragReorder(dragHandle, thumb, idx);
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
@@ -2951,6 +3226,7 @@ function renderPhotoEditorGrid() {
             thumb.appendChild(vid);
             thumb.appendChild(playOverlay);
             thumb.appendChild(badge);
+            thumb.appendChild(dragHandle);
             thumb.appendChild(delBtn);
 
             bindTapAndDoubleTap(thumb, {
@@ -2968,6 +3244,7 @@ function renderPhotoEditorGrid() {
             img.alt = "Thumb";
 
             thumb.appendChild(img);
+            thumb.appendChild(dragHandle);
             thumb.appendChild(delBtn);
 
             bindTapAndDoubleTap(thumb, {
@@ -2980,9 +3257,47 @@ function renderPhotoEditorGrid() {
             });
         }
 
+        thumb.addEventListener("dragstart", (e) => {
+            draggedMediaIndex = idx;
+            thumb.classList.add("is-dragging");
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(idx));
+            }
+        });
+
+        thumb.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+            if (draggedMediaIndex !== idx) {
+                thumb.classList.add("drag-over");
+            }
+        });
+
+        thumb.addEventListener("dragleave", () => {
+            thumb.classList.remove("drag-over");
+        });
+
+        thumb.addEventListener("drop", (e) => {
+            e.preventDefault();
+            thumb.classList.remove("drag-over");
+            const fromData = e.dataTransfer ? Number(e.dataTransfer.getData("text/plain")) : draggedMediaIndex;
+            const fromIdx = Number.isInteger(fromData) && fromData >= 0 ? fromData : draggedMediaIndex;
+            draggedMediaIndex = -1;
+            moveTempMediaItem(fromIdx, idx);
+        });
+
+        thumb.addEventListener("dragend", () => {
+            draggedMediaIndex = -1;
+            document.querySelectorAll("#photo-editor-grid .photo-thumb-container").forEach((el) => {
+                el.classList.remove("is-dragging", "drag-over");
+            });
+        });
+
         grid.appendChild(thumb);
     });
 }
+
 window.deleteTempPhoto = function(idx) {
     const removed = tempConcertImages[idx];
     if (removed && typeof removed === "object" && removed.publicId) {

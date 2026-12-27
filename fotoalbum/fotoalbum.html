@@ -15,6 +15,26 @@
       --bg-soft: #fdfdfd;
       --text: #1a1a1a;
       --heart-red: #ff4d4d;
+
+      /* Palette Moderna Pulita (zero aloni) */
+      --card-bg: #ffffff;
+      --card-border: #e4eaf3;
+      --card-border-hover: #2454ff;
+      --card-shadow: 6px 6px 0 var(--primary);
+      --card-shadow-hover: 0 16px 32px rgba(22, 43, 117, 0.11);
+      --cover-bg: #f6f8fb;
+      --cover-border: #edf1f7;
+      --album-title-color: #162b75;
+
+      --btn-album-bg: #fde37c;
+      --btn-album-border: #edd061;
+      --btn-album-text: #162b75;
+      --btn-album-hover-bg: #f9d85b;
+
+      --btn-slide-bg: #ff4d4d;
+      --btn-slide-border: #e63d3d;
+      --btn-slide-text: #ffffff;
+      --btn-slide-hover-bg: #eb3c3c;
     }
 
     *, *::before, *::after { 
@@ -110,31 +130,33 @@
     }
 
     .album-card {
-      background: #fff;
-      border-radius: 24px;
-      border: 3px solid var(--light-blue-border);
+      position: relative;
+      background: var(--card-bg);
+      border-radius: 22px;
+      border: 1.5px solid var(--card-border);
       padding: 20px;
-      box-shadow: 0 10px 20px rgba(0,0,0,0.03);
-      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.3s, box-shadow 0.3s;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
       display: flex;
       flex-direction: column;
       align-items: center;
+      overflow: hidden;
     }
 
     .album-card:hover {
-      transform: translateY(-8px);
-      border-color: var(--main-blue);
-      box-shadow: 0 15px 30px rgba(0, 0, 255, 0.08);
+      transform: translateY(-6px);
+      border-color: var(--card-border-hover);
+      box-shadow: var(--card-shadow-hover);
     }
 
     .album-cover-wrapper {
       width: 100%;
       aspect-ratio: 4/3;
-      border-radius: 16px;
+      border-radius: 14px;
       overflow: hidden;
-      margin-bottom: 18px;
-      background: #fdfdfd;
-      border: 1px solid #f0f0f0;
+      margin-bottom: 16px;
+      background: var(--cover-bg);
+      border: 1px solid var(--cover-border);
       cursor: pointer;
     }
 
@@ -142,24 +164,25 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.6s ease;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .album-card:hover .album-cover-wrapper img {
-      transform: scale(1.06);
+      transform: scale(1.04);
     }
 
     .album-title {
       font-family: 'Grandstander', cursive;
       font-weight: 900;
       font-size: clamp(1rem, 2.6vw, 1.15rem);
-      color: var(--main-blue);
-      margin: 5px 0 18px 0;
-      padding: 0 12px;
-      line-height: 1.2;
+      color: var(--album-title-color);
+      margin: 4px 0 16px 0;
+      padding: 0 8px;
+      line-height: 1.25;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      width: 100%;
     }
 
     .card-actions {
@@ -171,16 +194,16 @@
     }
 
     .btn-action {
-      background: var(--primary);
-      color: var(--heart-red);
-      border: 2px solid var(--heart-red);
-      padding: 10px 15px;
-      border-radius: 50px;
+      background: var(--btn-album-bg);
+      color: var(--btn-album-text);
+      border: 1.5px solid var(--btn-album-border);
+      padding: 10px 14px;
+      border-radius: 12px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       cursor: pointer;
-      transition: all 0.3s ease;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -193,8 +216,20 @@
     }
 
     .btn-action:hover {
-      transform: scale(1.05);
-      background: var(--primary);
+      transform: translateY(-1px);
+      background: var(--btn-album-hover-bg);
+      box-shadow: 0 6px 14px rgba(22, 43, 117, 0.08);
+    }
+
+    .card-actions .btn-action:last-child {
+      background: var(--btn-slide-bg);
+      color: var(--btn-slide-text);
+      border-color: var(--btn-slide-border);
+    }
+
+    .card-actions .btn-action:last-child:hover {
+      background: var(--btn-slide-hover-bg);
+      box-shadow: 0 6px 14px rgba(255, 77, 77, 0.22);
     }
 
     .btn-action svg {
@@ -1206,8 +1241,6 @@
         executeVideoPlayback(requestId);
       }
     }, 350);
-
-    // I controlli restano nascosti fino al primo tap sul video.
   }
 
   function toggleVideoPlay(e) {
@@ -1315,10 +1348,6 @@
 
   function closeVideo(e, removeHistoryEntry = true) {
     if(e) e.stopPropagation();
-    videoPlaybackRequestId++;
-    videoPlaybackReadyToStart = false;
-    videoCanPlay = false;
-    albumVideo.oncanplay = null;
     try { albumVideo.pause(); } catch(err) {}
     try { albumAudio.pause(); } catch(err) {}
     albumVideo.removeAttribute('src'); 
