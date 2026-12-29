@@ -1650,7 +1650,7 @@ footer { background: #fbfbfb; margin-top: 20px; padding: 20px 10px 0; border-top
       <div class="pandasong-now-playing" id="pandasong-now-playing">Nessuna traccia selezionata</div>
       <button type="button" id="btn-song-autoplay" class="btn btn-link btn-song-autoplay" aria-label="Modalità riproduzione: sequenza" aria-pressed="false" title="Modalità riproduzione: sequenza">🔁</button>
     </div>
-    <audio id="pandasong-audio" preload="metadata" playsinline></audio>
+    <audio id="pandasong-audio" preload="auto" playsinline></audio>
     <div class="pandasong-timeline">
       <input type="range" id="pandasong-progress" class="pandasong-progress" min="0" max="100" step="0.1" value="0" aria-label="Avanzamento PandaSong">
       <span id="pandasong-duration" class="pandasong-duration">0:00 / 0:00</span>
@@ -1865,6 +1865,13 @@ let mediaViewerReturnOverlay = null;
 let viewerForcedOrientation = "landscape";
 let viewerMediaRotated90 = false;
 
+// Stato esplicito per impedire l'arresto involontario in background su mobile
+let userExplicitlyPaused = false;
+let userExplicitlyClosed = false;
+let bgRecoveryTimer = null;
+let bgRecoveryAttempts = 0;
+let advancingTrack = false;
+
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 const DOUBLE_TAP_DELAY = 300;
 
@@ -2045,6 +2052,13 @@ const btnPandaSongEditShare = document.getElementById("btn-pandasong-edit-share"
 const btnPandaSongEditCancel = document.getElementById("btn-pandasong-edit-cancel");
 const btnPandaSongEditDelete = document.getElementById("btn-pandasong-edit-delete");
 
+function clearBgRecoveryTimer() {
+    if (bgRecoveryTimer) {
+        clearTimeout(bgRecoveryTimer);
+        bgRecoveryTimer = null;
+    }
+}
+
 function getPandaSongUrl(song) {
     return song?.url || `https://res.cloudinary.com/qq5jzhsp/video/upload/SbatuffoBlog/pandamusic/pandasong/${song?.file || ""}`;
 }
@@ -2098,14 +2112,16 @@ function syncMediaSessionPositionState() {
 
 function updateMediaSession(song, isPlaying) {
     if (!("mediaSession" in navigator) || !song) return;
-    if (!navigator.mediaSession.metadata || navigator.mediaSession.metadata.title !== song.title) {
-        navigator.mediaSession.metadata = new MediaMetadata({
-            title: song.title,
-            artist: "SbatuffoBlog - PandaMusic",
-            album: "Panda Songs",
-            artwork: [{ src: "img/home.png", sizes: "192x192", type: "image/png" }]
-        });
-    }
+    const artworkSrc = new URL("img/home.png", window.location.href).href;
+    navigator.mediaSession.metadata = new MediaMetadata({
+        title: song.title,
+        artist: "SbatuffoBlog - PandaMusic",
+        album: "Panda Songs",
+        artwork: [
+            { src: artworkSrc, sizes: "192x192", type: "image/png" },
+            { src: artworkSrc, sizes: "512x512", type: "image/png" }
+        ]
+    });
     navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
     syncMediaSessionPositionState();
 }
@@ -2182,15 +2198,41 @@ function pickNextSongIndex(currentIndex) {
         }
         return candidate;
     }
-    const next = currentIndex + 1;
-    return next < total ? next : -1;
+    // In sequenza continua sempre in loop finché l'utente non ferma esplicitamente
+    return (currentIndex + 1) % total;
+}
+
+function safePlayAudio(attempt = 0) {
+    if (activeSongIndex < 0 || userExplicitlyClosed || userExplicitlyPaused) return Promise.resolve();
+    const song = pandaSongsData[activeSongIndex];
+    if (song) updateMediaSession(song, true);
+
+    return songAudioEl.play().then(() => {
+        bgRecoveryAttempts = 0;
+        clearBgRecoveryTimer();
+        if (song) updateMediaSession(song, true);
+        renderPandaSongs();
+    }).catch((err) => {
+        if (attempt < 3 && !userExplicitlyClosed && !userExplicitlyPaused) {
+            clearBgRecoveryTimer();
+            bgRecoveryTimer = setTimeout(() => {
+                safePlayAudio(attempt + 1);
+            }, 350 * (attempt + 1));
+        } else {
+            console.error("Errore play PandaSong:", err, songAudioEl.src, songAudioEl.error);
+        }
+    });
 }
 
 if ("mediaSession" in navigator) {
     navigator.mediaSession.setActionHandler("play", () => {
-        songAudioEl.play().catch(() => {});
+        userExplicitlyPaused = false;
+        userExplicitlyClosed = false;
+        safePlayAudio();
     });
     navigator.mediaSession.setActionHandler("pause", () => {
+        userExplicitlyPaused = true;
+        clearBgRecoveryTimer();
         songAudioEl.pause();
     });
     navigator.mediaSession.setActionHandler("stop", () => {
@@ -2198,20 +2240,15 @@ if ("mediaSession" in navigator) {
     });
     navigator.mediaSession.setActionHandler("previoustrack", () => {
         if (!pandaSongsData.length) return;
-        if (playbackMode === "shuffle") {
-            playPandaSong(pickNextSongIndex(activeSongIndex));
-            return;
-        }
-        const prev = (activeSongIndex - 1 + pandaSongsData.length) % pandaSongsData.length;
+        const prev = playbackMode === "shuffle"
+            ? pickNextSongIndex(activeSongIndex)
+            : (activeSongIndex - 1 + pandaSongsData.length) % pandaSongsData.length;
         playPandaSong(prev);
     });
     navigator.mediaSession.setActionHandler("nexttrack", () => {
         if (!pandaSongsData.length) return;
-        const nextIdx = playbackMode === "stop"
-            ? (activeSongIndex + 1 < pandaSongsData.length ? activeSongIndex + 1 : 0)
-            : pickNextSongIndex(activeSongIndex);
+        const nextIdx = pickNextSongIndex(activeSongIndex);
         if (nextIdx >= 0) playPandaSong(nextIdx);
-        else closePandaSongPlayer();
     });
     try {
         navigator.mediaSession.setActionHandler("seekto", (details) => {
@@ -2224,13 +2261,17 @@ if ("mediaSession" in navigator) {
 }
 
 document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && activeSongIndex >= 0) {
-        const song = pandaSongsData[activeSongIndex];
+    if (activeSongIndex < 0 || userExplicitlyClosed) return;
+    const song = pandaSongsData[activeSongIndex];
+    if (document.visibilityState === "visible") {
+        clearBgRecoveryTimer();
         const isPlaying = !songAudioEl.paused && !songAudioEl.ended;
         updateMediaSession(song, isPlaying);
         renderPandaSongs();
-    } else if (activeSongIndex >= 0 && !songAudioEl.paused && !songAudioEl.ended) {
-        updateMediaSession(pandaSongsData[activeSongIndex], true);
+    } else if (!userExplicitlyPaused && (songAudioEl.paused || songAudioEl.ended)) {
+        safePlayAudio();
+    } else if (!songAudioEl.paused && !songAudioEl.ended) {
+        updateMediaSession(song, true);
     }
 });
 
@@ -2276,11 +2317,12 @@ window.onNoteClick = function(index) {
 
     if (activeSongIndex === index) {
         if (songAudioEl.paused) {
-            songAudioEl.play().catch((err) => {
-                console.error("Errore resume PandaSong:", err, songAudioEl.src);
-                alert("Impossibile avviare la riproduzione.");
-            });
+            userExplicitlyPaused = false;
+            userExplicitlyClosed = false;
+            safePlayAudio();
         } else {
+            userExplicitlyPaused = true;
+            clearBgRecoveryTimer();
             songAudioEl.pause();
         }
         return;
@@ -2292,24 +2334,32 @@ function playPandaSong(index) {
     const song = pandaSongsData[index];
     if (!song) return;
 
+    clearBgRecoveryTimer();
+    bgRecoveryAttempts = 0;
+    userExplicitlyPaused = false;
+    userExplicitlyClosed = false;
     activeSongIndex = index;
+
+    songAudioEl.preload = "auto";
     songAudioEl.src = getPandaSongUrl(song);
+    songAudioEl.load();
+
     songControlsEl.classList.add("visible");
     songNowPlayingEl.textContent = `♪ ${song.title}`;
     btnSongToggle.textContent = "Pausa ⏸️";
     resetSongTimeline();
 
-    songAudioEl.play().then(() => {
-        updateMediaSession(song, true);
-        renderPandaSongs();
-    }).catch((err) => {
-        console.error("Errore play PandaSong:", err, songAudioEl.src, songAudioEl.error);
-        const mediaErr = songAudioEl.error;
-        alert(`Errore audio (${mediaErr ? mediaErr.code : err.name}): controlla la Console.`);
+    updateMediaSession(song, true);
+    renderPandaSongs();
+
+    safePlayAudio().then(() => {
+        advancingTrack = false;
     });
 }
 
 function stopPandaSong() {
+    userExplicitlyPaused = true;
+    clearBgRecoveryTimer();
     songAudioEl.pause();
     songAudioEl.currentTime = 0;
     btnSongToggle.textContent = "Play ▶️";
@@ -2319,6 +2369,9 @@ function stopPandaSong() {
 }
 
 function closePandaSongPlayer() {
+    userExplicitlyClosed = true;
+    userExplicitlyPaused = true;
+    clearBgRecoveryTimer();
     songAudioEl.pause();
     songAudioEl.currentTime = 0;
     songAudioEl.removeAttribute("src");
@@ -2337,9 +2390,24 @@ songAudioEl.addEventListener("error", () => {
     const code = songAudioEl.error?.code;
     console.error("MediaError su <audio>:", code, songAudioEl.src);
     songDurationEl.textContent = `Err ${code || "?"}`;
+    if (!userExplicitlyClosed && !userExplicitlyPaused && activeSongIndex >= 0 && bgRecoveryAttempts < 2) {
+        bgRecoveryAttempts += 1;
+        clearBgRecoveryTimer();
+        bgRecoveryTimer = setTimeout(() => {
+            playPandaSong(activeSongIndex);
+        }, 1200);
+    }
+});
+
+songAudioEl.addEventListener("stalled", () => {
+    if (!userExplicitlyClosed && !userExplicitlyPaused && activeSongIndex >= 0) {
+        safePlayAudio();
+    }
 });
 
 songAudioEl.addEventListener("play", () => {
+    userExplicitlyPaused = false;
+    userExplicitlyClosed = false;
     btnSongToggle.textContent = "Pausa ⏸️";
     if (activeSongIndex >= 0) updateMediaSession(pandaSongsData[activeSongIndex], true);
     renderPandaSongs();
@@ -2349,6 +2417,17 @@ songAudioEl.addEventListener("pause", () => {
     btnSongToggle.textContent = "Play ▶️";
     if (activeSongIndex >= 0) updateMediaSession(pandaSongsData[activeSongIndex], false);
     renderPandaSongs();
+
+    // Se la pausa non è stata richiesta dall'utente (es. sospensione Chrome in background), riprova
+    if (!userExplicitlyPaused && !userExplicitlyClosed && activeSongIndex >= 0 && !songAudioEl.ended && !advancingTrack) {
+        bgRecoveryAttempts += 1;
+        if (bgRecoveryAttempts <= 4) {
+            clearBgRecoveryTimer();
+            bgRecoveryTimer = setTimeout(() => {
+                safePlayAudio();
+            }, 400);
+        }
+    }
 });
 
 songAudioEl.addEventListener("loadedmetadata", updateSongTimeline);
@@ -2364,22 +2443,32 @@ songProgressEl.addEventListener("input", () => {
 });
 
 songAudioEl.addEventListener("ended", () => {
+    if (userExplicitlyClosed) return;
     if (playbackMode === "stop") {
         closePandaSongPlayer();
         return;
     }
+    advancingTrack = true;
     const nextIndex = pickNextSongIndex(activeSongIndex);
     if (nextIndex >= 0) {
         playPandaSong(nextIndex);
     } else {
+        advancingTrack = false;
         stopPandaSong();
     }
 });
 
 btnSongToggle.addEventListener("click", () => {
     if (activeSongIndex < 0) return;
-    if (songAudioEl.paused) songAudioEl.play().catch(() => {});
-    else songAudioEl.pause();
+    if (songAudioEl.paused) {
+        userExplicitlyPaused = false;
+        userExplicitlyClosed = false;
+        safePlayAudio();
+    } else {
+        userExplicitlyPaused = true;
+        clearBgRecoveryTimer();
+        songAudioEl.pause();
+    }
 });
 
 btnSongAutoplay.addEventListener("click", cyclePlaybackMode);
