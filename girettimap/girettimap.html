@@ -910,6 +910,8 @@
 <script>
 (function() {
   const BASE_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS25gFAneadaRaQQHKaNq-dZLFD0dx1mQw5nxZj7fHc2XWZH6zxHn8A4rRgPJ_XH5eujTrhTr6x36vq/pub?output=csv&gid=";
+
+  /* aceeeso manuale girettilist
   // Inserisci il gid reale della tab 2027 quando pubblicato su Google Sheets
   const SHEETS = {
     2018: 0,
@@ -923,6 +925,47 @@
     2026: 232828694,
     2027: 1529209036
   };
+  */
+
+  const SHEETS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxkhKhijWYSZwL_iKsZUuP5MCw6eBjcYPBvPoCFa9K2zixsYxuP1zzJ4VwgM8P3j6Lg/exec";
+
+  const FALLBACK_SHEETS = {
+    2018: 0,
+    2019: 1139420899,
+    2020: 2024853702,
+    2021: 1564840008,
+    2022: 1211406438,
+    2023: 47473263,
+    2024: 203674235,
+    2025: 1106825116,
+    2026: 232828694,
+    2027: 1529209036
+  };
+
+  async function resolveSheetsMap() {
+    if (!SHEETS_ENDPOINT || SHEETS_ENDPOINT.startsWith("INSERISCI_")) {
+      return FALLBACK_SHEETS;
+    }
+
+    try {
+      const res = await fetch(SHEETS_ENDPOINT, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list = Array.isArray(data?.sheets) ? data.sheets : [];
+
+      const map = {};
+      list.forEach((item) => {
+        if (item && /^\d{4}$/.test(String(item.anno)) && item.gid !== undefined && item.gid !== null) {
+          map[String(item.anno)] = Number(item.gid);
+        }
+      });
+
+      return Object.keys(map).length ? map : FALLBACK_SHEETS;
+    } catch (err) {
+      console.warn("Fallback su FALLBACK_SHEETS:", err);
+      return FALLBACK_SHEETS;
+    }
+  }
 
   let datiPerAnno = {}; 
   let chartTortaObj = null;
@@ -1006,6 +1049,7 @@
   }
 
   async function init() {
+    const SHEETS = await resolveSheetsMap();
     const anniOrdinati = Object.keys(SHEETS).sort((a, b) => Number(a) - Number(b));
     const containerAnni = document.getElementById("lista-checkbox-anni");
     let ultimaData = null;
