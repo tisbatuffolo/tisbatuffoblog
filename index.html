@@ -168,10 +168,11 @@
     .subtitle-stage {
       position: relative;
       display: inline-flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: center;
       align-items: baseline;
       max-width: 100%;
+      white-space: nowrap;
     }
 
     .subtitle-char {
@@ -475,6 +476,11 @@
         transform: scale(0.88);
       }
       .brand-title { font-size: 2.2rem; }
+      .brand-subtitle {
+        font-size: clamp(0.68rem, 3.1vw, 0.82rem);
+        letter-spacing: 0.7px;
+        padding-inline: 2px;
+      }
       .header-container { gap: 12px; }
       .logo-wrapper {
         max-width: 90px;

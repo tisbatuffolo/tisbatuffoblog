@@ -687,7 +687,7 @@
 
   <div class="section-divider"></div>
 
-  <!-- Swzione Ultimi Giri protetta dalla variabile globale -->
+  <!-- Sezione Ultimi Giri -->
   <div id="sezione-ultimi-giri">
     <h2>Ultimi Giri</h2>
     <div class="grid-riquadri" id="contenitore-giri"></div>
@@ -776,67 +776,153 @@
 <footer>
   <div class="footer-container">
     <div class="footer-text" style="display: flex; align-items: center; justify-content: center;">
-      @SbatuffoBlog 2026 - &nbsp;<a href="../index.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;">Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></a>
+      @SbatuffoBlog 2027 - &nbsp;<a href="../index.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;">Home <img src="img/home.png" alt="Home" style="width: 60px; height: auto; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></a>
     </div>
   </div>
 </footer>
 
-<script src="giri.js"></script>
-
-<!-- SCRIPT 1: GESTIONE OUTDOORACTIVE -->
+<!-- SCRIPT 1: REDIS + CLOUDINARY + GIRETTILIST (ULTIMI 9 GIRI) -->
 <script>
-  window.AttivaOutdooractive = true; 
+  window.AttivaOutdooractive = true;
+  window.GirettiMapSync = (function() {
+    const API_GIRI_URL = "https://tisbatuffoblog.vercel.app/api/update_giriAPI";
+    const CLOUD_NAME = "qq5jzhsp";
+    const CLOUD_IMG_BASE = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload`;
+    const SYNC_SIG_STORAGE_KEY = "girettimap_last_sync_sig_v1";
 
-  document.addEventListener("DOMContentLoaded", () => {
-    try {
+    let currentGiri = [];
+    let isSyncing = false;
+
+    function extractRouteId(link = "") {
+      const m = String(link).match(/\/(\d+)\/?(?:#.*)?$/);
+      return m ? m[1] : null;
+    }
+
+    function buildCloudinaryImgUrl(index, link, fallbackImg) {
+      if (fallbackImg && fallbackImg.includes("res.cloudinary.com")) return fallbackImg;
+      const routeId = extractRouteId(link);
+      if (routeId) {
+        return `${CLOUD_IMG_BASE}/SbatuffoBlog/girettimap/img_giri/giro${index + 1}_${routeId}.webp`;
+      }
+      return fallbackImg || "img/pandamappa.png";
+    }
+
+    function renderUltimiGiri(list) {
       const sezioneUltimiGiri = document.getElementById("sezione-ultimi-giri");
       const containerGiri = document.getElementById("contenitore-giri");
+      if (!containerGiri) return;
 
       if (window.AttivaOutdooractive === false) {
-        if (sezioneUltimiGiri) {
-          sezioneUltimiGiri.remove();
-        }
-      } else {
-        if (typeof GIRI !== 'undefined' && containerGiri) {
-          GIRI.slice(0, 9).forEach((giro, index) => {
-            const card = document.createElement("div");
-            card.className = "riquadro";
-            
-            // Estraiamo l'ID del giro dal link
-            const linkMatch = giro.link ? giro.link.match(/\/(\d+)\/?(?:#.*)?$/) : null;
-            const linkId = linkMatch ? linkMatch[1] : null;
-
-            // Generiamo il nome del file locale corretto: giro1_..., giro2_..., ecc.
-            const nGiro = index + 1;
-            const localImg = linkId ? `img_giri/giro${nGiro}_${linkId}.webp` : giro.img;
-            const fallbackImg = "img/pandamappa.png";
-
-            card.innerHTML = `
-              <a href="${giro.link}" target="_blank" class="riquadro-link">
-                <div class="riquadro-titolo">${giro.titolo}</div>
-                <img src="${localImg}" 
-                     alt="${giro.titolo}" 
-                     loading="lazy" 
-                     decoding="async" 
-                     onerror="this.onerror=null; this.src='${fallbackImg}';">
-              </a>`;
-            containerGiri.appendChild(card);
-          });
-        }
+        if (sezioneUltimiGiri) sezioneUltimiGiri.remove();
+        return;
       }
-    } catch(e) {
-      console.error("Si è verificato un errore nella sezione Ultimi Giri:", e);
+
+      const items = (Array.isArray(list) ? list : []).slice(0, 9);
+      if (!items.length) return;
+
+      currentGiri = items;
+      containerGiri.innerHTML = "";
+
+      items.forEach((giro, index) => {
+        const card = document.createElement("div");
+        card.className = "riquadro";
+
+        const primaryImg = buildCloudinaryImgUrl(index, giro.link, giro.img);
+        const secondaryFallback = giro.img && giro.img !== primaryImg ? giro.img : "img/pandamappa.png";
+
+        card.innerHTML = `
+          <a href="${giro.link}" target="_blank" class="riquadro-link">
+            <div class="riquadro-titolo">${giro.titolo}</div>
+            <img src="${primaryImg}"
+                 alt="${giro.titolo}"
+                 loading="lazy"
+                 decoding="async"
+                 onerror="if (this.dataset.fb !== '1') { this.dataset.fb = '1'; this.src='${secondaryFallback}'; } else { this.onerror = null; this.src='img/pandamappa.png'; }">
+          </a>`;
+        containerGiri.appendChild(card);
+      });
     }
+
+    async function loadFromRedis() {
+      try {
+        const res = await fetch(API_GIRI_URL, { method: "GET", cache: "no-store" });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : data?.giri;
+        if (Array.isArray(list) && list.length) {
+          renderUltimiGiri(list);
+          return list;
+        }
+      } catch (err) {
+        console.warn("Lettura Redis girettimap:giri non riuscita:", err);
+      }
+      return [];
+    }
+
+    async function syncLatestGiri(candidates) {
+      if (isSyncing || !Array.isArray(candidates) || !candidates.length) return;
+      const top9 = candidates.slice(0, 9).map((g) => ({
+        titolo: String(g.titolo || "").trim(),
+        link: String(g.link || "").trim(),
+        img: String(g.img || "").trim(),
+      })).filter((g) => g.titolo && g.link);
+
+      if (!top9.length) return;
+
+      const signature = JSON.stringify(top9.map((g) => `${g.titolo}|${g.link}`));
+      const alreadySynced = localStorage.getItem(SYNC_SIG_STORAGE_KEY) === signature;
+      const redisHasAllLinks =
+        currentGiri.length >= top9.length &&
+        top9.every((g, idx) => currentGiri[idx]?.link === g.link && currentGiri[idx]?.titolo === g.titolo);
+
+      if (alreadySynced && redisHasAllLinks) return;
+
+      isSyncing = true;
+      try {
+        const res = await fetch(API_GIRI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "sync", giri: top9 }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          localStorage.setItem(SYNC_SIG_STORAGE_KEY, signature);
+          if (Array.isArray(data?.giri) && data.giri.length) {
+            renderUltimiGiri(data.giri);
+          }
+        }
+      } catch (err) {
+        console.warn("Sync API girettimap fallita:", err);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    return { loadFromRedis, syncLatestGiri, renderUltimiGiri };
+  })();
+
+  document.addEventListener("DOMContentLoaded", () => {
+    window.GirettiMapSync.loadFromRedis();
   });
 </script>
 
-<!-- SCRIPT 2: GESTIONE GIRETTILIST COMPLETAMENTE ISOLATA -->
+<!-- SCRIPT 2: GESTIONE GIRETTILIST (2018-2027 + ULTIMI 9 GIRI COMPATIBILI) -->
 <script>
-// Questa è una IIFE (Immediately Invoked Function Expression). 
-// Isola tutto il codice al suo interno, impedendo che le variabili vadano in conflitto con il resto della pagina.
 (function() {
   const BASE_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS25gFAneadaRaQQHKaNq-dZLFD0dx1mQw5nxZj7fHc2XWZH6zxHn8A4rRgPJ_XH5eujTrhTr6x36vq/pub?output=csv&gid=";
-  const SHEETS = { 2018: 0, 2019: 1139420899, 2020: 2024853702, 2021: 1564840008, 2022: 1211406438, 2023: 47473263, 2024: 203674235, 2025: 1106825116, 2026: 232828694 };
+  // Inserisci il gid reale della tab 2027 quando pubblicato su Google Sheets
+  const SHEETS = {
+    2018: 0,
+    2019: 1139420899,
+    2020: 2024853702,
+    2021: 1564840008,
+    2022: 1211406438,
+    2023: 47473263,
+    2024: 203674235,
+    2025: 1106825116,
+    2026: 232828694,
+    2027: null
+  };
 
   let datiPerAnno = {}; 
   let chartTortaObj = null;
@@ -864,8 +950,47 @@
   if(btnCloseModal) btnCloseModal.onclick = () => closeModal();
   window.onclick = function(event) { if (event.target === modal) closeModal(); }
 
-  function parseCSV(text) { return text.trim().split("\n").map(r => r.split(",").map(c => c.replace(/^"|"$/g, "").trim())); }
-  function parseDate(str) { const [y, m, d] = str.split("/").map(Number); return new Date(y, m - 1, d); }
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let cell = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+      if (ch === '"' && inQuotes && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = !inQuotes;
+      } else if (ch === "," && !inQuotes) {
+        row.push(cell.trim());
+        cell = "";
+      } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+        if (ch === "\r" && next === "\n") i++;
+        row.push(cell.trim());
+        if (row.some((c) => c !== "")) rows.push(row);
+        row = [];
+        cell = "";
+      } else {
+        cell += ch;
+      }
+    }
+    if (cell.length || row.length) {
+      row.push(cell.trim());
+      if (row.some((c) => c !== "")) rows.push(row);
+    }
+    return rows;
+  }
+
+  function parseDate(str) {
+    if (!str) return null;
+    const parts = str.split("/").map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+    if (parts[0] > 31) return new Date(parts[0], parts[1] - 1, parts[2]);
+    return new Date(parts[2], parts[1] - 1, parts[0]);
+  }
 
   function formattaData(str) {
     if (!str) return "";
@@ -881,24 +1006,30 @@
   }
 
   async function init() {
-    const anniOrdinati = Object.keys(SHEETS).sort((a, b) => a - b);
+    const anniOrdinati = Object.keys(SHEETS).sort((a, b) => Number(a) - Number(b));
     const containerAnni = document.getElementById("lista-checkbox-anni");
     let ultimaData = null;
+    const compatibiliCandidates = [];
 
     await Promise.all(anniOrdinati.map(async (anno) => {
+      const gid = SHEETS[anno];
+      if (gid === null || gid === undefined) return;
+
       try {
-        const res = await fetch(BASE_CSV + SHEETS[anno]);
+        const res = await fetch(`${BASE_CSV}${gid}`, { cache: "no-store" });
+        if (!res.ok) return;
         const csv = await res.text();
         const rows = parseCSV(csv).slice(1);
         let tot = rows.length, giretti = 0, lunghi = 0, amici = 0, tipi = {}, giriDettagli = {};
         
-        rows.forEach(r => {
+        rows.forEach((r, rowIdx) => {
           const dataOriginale = (r[0] || "").trim();
           const dove = (r[1] || "").trim();
           const giorni = r[2];
-          const amiciCol = (r[3] || "").toUpperCase().trim(); 
+          const amiciCol = (r[3] || "").toUpperCase().trim();
+          const compatibileCol = (r[5] || "").toLowerCase().trim(); // Colonna F ("si")
           const tipo = (r[6] || "Altro").trim() || "Altro";
-          const linkGiro = (r[7] || "").trim(); // Colonna H (link del giro)
+          const linkGiro = (r[7] || "").trim(); // Colonna H (URL Outdooractive)
           
           const hasAmici = amiciCol === "SI";
 
@@ -914,11 +1045,37 @@
           
           if (giorni === "1" || giorni === "1/2") giretti++; else if (parseFloat(giorni) > 1) lunghi++;
           if (hasAmici) amici++;
-          if (dataOriginale) { const d = parseDate(dataOriginale); if (!ultimaData || d > ultimaData) ultimaData = d; }
+
+          const parsedDate = dataOriginale ? parseDate(dataOriginale) : null;
+          if (parsedDate && (!ultimaData || parsedDate > ultimaData)) {
+            ultimaData = parsedDate;
+          }
+
+          if (compatibileCol === "si" && dove && /^https?:\/\/.*outdooractive\.com/i.test(linkGiro)) {
+            compatibiliCandidates.push({
+              titolo: dove,
+              link: linkGiro,
+              img: "",
+              dateTs: parsedDate ? parsedDate.getTime() : 0,
+              year: Number(anno),
+              rowIdx
+            });
+          }
         });
         datiPerAnno[anno] = { tot, giretti, lunghi, amici, tipi, giriDettagli };
-      } catch (e) { console.error("Impossibile caricare foglio:", e); }
+      } catch (e) { console.error("Impossibile caricare foglio:", anno, e); }
     }));
+
+    compatibiliCandidates.sort((a, b) => {
+      if (b.dateTs !== a.dateTs) return b.dateTs - a.dateTs;
+      if (b.year !== a.year) return b.year - a.year;
+      return b.rowIdx - a.rowIdx;
+    });
+
+    const latest9 = compatibiliCandidates.slice(0, 9).map(({ titolo, link, img }) => ({ titolo, link, img }));
+    if (window.GirettiMapSync && latest9.length) {
+      window.GirettiMapSync.syncLatestGiri(latest9);
+    }
 
     if(containerAnni) {
       const masterItem = document.createElement("div");
@@ -1076,7 +1233,6 @@
     aggiornaSezioneConfronto(selectedAnni);
   }
 
-  // Esportiamo solo la funzione necessaria agli inline HTML onclick (per le lenti della torta)
   window.gestisciClickLegenda = function(categoria) {
     const selectedAnni = Array.from(document.querySelectorAll('.anno-year-cb:checked')).map(cb => cb.value);
     if (selectedAnni.length === 1) {
@@ -1265,11 +1421,9 @@
     }
   }
 
-  // Lanciamo lo script
   init();
-
 })();
 </script>
 
 </body>
-</html> 
+</html>
